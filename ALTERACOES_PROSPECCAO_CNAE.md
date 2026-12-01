@@ -10,6 +10,19 @@ aplicação ZampaSys — Prospecção de Clientes:
 - Administradoras de condomínios;
 - Escolas particulares.
 
+## Novos segmentos solicitados
+
+Foram acrescentados ao seletor **Segmentos sugeridos** mais quatro opções:
+
+- Agências de viagens;
+- Restaurantes;
+- Bares;
+- Supermercados.
+
+O catálogo agora possui 17 segmentos. Essas quatro opções também aparecem como
+categorias no modo **🗺️ Google Maps**, com termos de pesquisa correspondentes.
+O CNAE de bares cobre estabelecimentos com e sem entretenimento.
+
 ## O que foi alterado
 
 No arquivo `Propescao.py`, foram adicionados quatro grupos ao dicionário
@@ -24,7 +37,7 @@ passam a integrar o dicionário agregado `TODOS_CNAES`.
 
 ## Categorias espelhadas no Google Maps
 
-O seletor **Categoria** no modo **🗺️ Google Maps** agora inclui os mesmos 13
+O seletor **Categoria** no modo **🗺️ Google Maps** agora inclui os mesmos 17
 segmentos de `GRUPOS_CNAE`, além das categorias gerais e da busca personalizada
 que já existiam. Cada segmento seleciona automaticamente um termo de pesquisa
 adequado para encontrar estabelecimentos no Maps:
@@ -44,6 +57,10 @@ adequado para encontrar estabelecimentos no Maps:
 | Hotéis e Apart-hotéis | hotéis e apart-hotéis |
 | Administradoras de Condomínios | administradoras de condomínios |
 | Escolas Particulares | escolas particulares e colégios |
+| Agências de Viagens | agências de viagens |
+| Restaurantes | restaurantes |
+| Bares | bares e pubs |
+| Supermercados | supermercados |
 
 O Maps usa pesquisa textual: os resultados podem incluir empresas relacionadas,
 mas não são filtrados nem verificados pelo código CNAE. Em particular, confirme
@@ -93,6 +110,11 @@ e endereço antes de usar o contato.
 | Escolas Particulares | 8533300 | Educação superior — pós-graduação e extensão |
 | Escolas Particulares | 8541400 | Educação profissional de nível técnico |
 | Escolas Particulares | 8542200 | Educação profissional de nível tecnológico |
+| Agências de Viagens | 7911200 | Agências de viagens |
+| Restaurantes | 5611201 | Restaurantes e similares |
+| Bares | 5611204 | Bares sem entretenimento |
+| Bares | 5611205 | Bares com entretenimento |
+| Supermercados | 4711302 | Supermercados |
 
 Os códigos e descrições foram conferidos no serviço de subclasses CNAE do IBGE.
 
@@ -136,11 +158,14 @@ login nesta sessão.
 - [x] Verificação sintática do arquivo Python.
 - [x] Teste de que os quatro segmentos e os 14 códigos novos aparecem no
   catálogo e na lista agregada de CNAEs.
-- [x] Teste de que os 13 grupos CNAE têm exatamente um termo de busca Maps e
-  nenhum segmento ficou faltando.
+- [x] Conferência no serviço de subclasses CNAE do IBGE dos quatro novos
+  segmentos e seus cinco códigos.
+- [x] Teste anterior de que os 13 grupos CNAE tinham exatamente um termo de
+  busca Maps e nenhum segmento ficava faltando.
+- [x] Os 17 grupos CNAE têm termos de busca no Google Maps.
 - [x] O modo Google Maps usa links externos e não exige Places API Key.
 - [x] Verificado por teste que os links são montados com a busca e cidade
-  codificadas para URL e que os 13 setores permanecem disponíveis.
+  codificadas para URL e que os setores permanecem disponíveis.
 - [x] Validada localmente a URL individual do Maps com acentos, nome alternativo
   (razão social), localização parcial e registro sem dados.
 - [ ] Verificar a coluna individual do Maps na tabela e nos arquivos CSV/Excel

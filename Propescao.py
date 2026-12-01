@@ -520,6 +520,35 @@ GRUPOS_CNAE = {
             "8542200": "Educação profissional de nível tecnológico",
         }
     },
+
+    "✈️ Agências de Viagens": {
+        "desc": "Empresas que organizam e vendem viagens e pacotes turísticos.",
+        "cnaes": {
+            "7911200": "Agências de viagens",
+        }
+    },
+
+    "🍽️ Restaurantes": {
+        "desc": "Restaurantes e estabelecimentos similares de alimentação.",
+        "cnaes": {
+            "5611201": "Restaurantes e similares",
+        }
+    },
+
+    "🍻 Bares": {
+        "desc": "Bares que servem bebidas, com ou sem entretenimento.",
+        "cnaes": {
+            "5611204": "Bares sem entretenimento",
+            "5611205": "Bares com entretenimento",
+        }
+    },
+
+    "🛒 Supermercados": {
+        "desc": "Comércio varejista de mercadorias com predominância de alimentos — supermercados.",
+        "cnaes": {
+            "4711302": "Supermercados",
+        }
+    },
 }
 
 # ── Dicionário plano com todos os CNAEs dos grupos ───────────────────────────
@@ -542,6 +571,10 @@ TERMOS_MAPS_SEGMENTOS = {
     "🏨 Hotéis e Apart-hotéis": "hotéis e apart-hotéis",
     "🏢 Administradoras de Condomínios": "administradoras de condomínios",
     "🎓 Escolas Particulares": "escolas particulares e colégios",
+    "✈️ Agências de Viagens": "agências de viagens",
+    "🍽️ Restaurantes": "restaurantes",
+    "🍻 Bares": "bares e pubs",
+    "🛒 Supermercados": "supermercados",
 }
 
 ESTADOS = ["", "AC","AL","AP","AM","BA","CE","DF","ES","GO",
