@@ -7,6 +7,7 @@ import re
 import io
 import base64
 from pathlib import Path
+from urllib.parse import quote_plus
 
 _LOGO_DATA_URI = "data:image/svg+xml;base64," + base64.b64encode(
     Path(__file__).with_name("zampasys_logo.svg").read_bytes()
@@ -680,6 +681,18 @@ def formatar(emp: dict) -> dict:
     }
 
 
+def link_google_maps_empresa(emp: dict) -> str:
+    """Gera uma busca no Maps pelo nome da empresa e sua localização."""
+    nome = str(emp.get("Nome Fantasia") or emp.get("Razão Social") or "").strip()
+    municipio = str(emp.get("Município") or "").strip()
+    uf = str(emp.get("UF") or "").strip()
+    if not any((nome, municipio, uf)):
+        return ""
+    localizacao = ", ".join(parte for parte in (municipio, uf, "Brasil") if parte)
+    consulta = " ".join(parte for parte in (nome, localizacao) if parte)
+    return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(consulta)
+
+
 def sugestao_abordagem(emp: dict, nome_empresa: str, oferta_empresa: str, desc: str = "") -> str:
     """Monta uma abordagem comercial aplicável a qualquer setor."""
     setor = emp.get("Descrição CNAE") or desc or "atividade não informada"
@@ -864,6 +877,10 @@ if aba == "🔍 Buscar por Segmento / CNAE" and btn_buscar:
 
     df = pd.DataFrame([formatar(e) for e in todas])
     df = df.drop_duplicates(subset=["CNPJ"])  # remove duplicatas entre CNAEs
+    df["Google Maps"] = df.apply(
+        lambda row: link_google_maps_empresa(row.to_dict()),
+        axis=1,
+    )
 
     # ── Métricas ──────────────────────────────────────────────────────────────
     c1, c2, c3, c4 = st.columns(4)
@@ -901,6 +918,11 @@ if aba == "🔍 Buscar por Segmento / CNAE" and btn_buscar:
             "Município":     st.column_config.TextColumn("Município",     width="medium"),
             "UF":            st.column_config.TextColumn("UF",            width="small"),
             "Porte":         st.column_config.TextColumn("Porte",         width="small"),
+            "Google Maps":   st.column_config.LinkColumn(
+                "Google Maps",
+                display_text="Abrir busca",
+                width="small",
+            ),
         }
     )
 

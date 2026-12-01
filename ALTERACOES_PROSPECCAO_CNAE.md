@@ -63,6 +63,18 @@ O fluxo do Google Maps voltou a gerar links de busca, sem Places API Key:
 Esse modo não gera uma tabela de resultados dentro do aplicativo e não usa a
 Places API, portanto não exige a chave nem gera cobranças por chamadas dessa API.
 
+## Links individuais do CNAE para Google Maps
+
+Cada empresa exibida no resultado da busca por CNAE agora tem uma coluna
+**Google Maps** com o link **Abrir busca**. A pesquisa é montada usando o nome
+fantasia (ou a razão social, se não houver nome fantasia), município e UF da
+empresa. A mesma URL acompanha os dados exportados em CSV e Excel.
+
+O link ajuda a localizar o perfil público da empresa para conferir manualmente
+o telefone que ela divulga no Maps. A busca externa não garante que o resultado
+seja o estabelecimento correto nem coleta ou confirma o telefone; revise nome
+e endereço antes de usar o contato.
+
 ### Grupos e códigos incluídos
 
 | Setor | CNAE | Atividade |
@@ -129,6 +141,10 @@ login nesta sessão.
 - [x] O modo Google Maps usa links externos e não exige Places API Key.
 - [x] Verificado por teste que os links são montados com a busca e cidade
   codificadas para URL e que os 13 setores permanecem disponíveis.
+- [x] Validada localmente a URL individual do Maps com acentos, nome alternativo
+  (razão social), localização parcial e registro sem dados.
+- [ ] Verificar a coluna individual do Maps na tabela e nos arquivos CSV/Excel
+  com resultados reais.
 - [x] Verificação sintática do arquivo e validação de `git diff --check`.
 - [ ] Conferir links de busca no navegador para algumas categorias e cidades.
 - [x] Publicação na branch `main` e verificação de que a aplicação responde.
