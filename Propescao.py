@@ -935,22 +935,36 @@ if aba == "🔍 Buscar por Segmento / CNAE" and btn_buscar:
     if apenas_tel:    df_vis = df_vis[df_vis["Telefone 1"] != ""]
     if apenas_email:  df_vis = df_vis[df_vis["Email"] != ""]
 
+    nome_cliente = df_vis["Nome Fantasia"].fillna("").astype(str).str.strip()
+    nome_cliente = nome_cliente.where(nome_cliente != "", df_vis["Razão Social"])
+    cidade = df_vis["Município"].fillna("").astype(str).str.strip()
+    uf = df_vis["UF"].fillna("").astype(str).str.strip()
+    cidade_uf = pd.Series(
+        [" / ".join(parte for parte in (municipio, estado) if parte)
+         for municipio, estado in zip(cidade, uf)],
+        index=df_vis.index,
+    )
+    df_exibicao = pd.DataFrame({
+        "Número do telefone": df_vis["Telefone 1"],
+        "Nome do cliente": nome_cliente,
+        "Cidade": cidade_uf,
+        "Descrição CNAE": df_vis["Descrição CNAE"],
+        "Google Maps": df_vis["Google Maps"],
+    }, index=df_vis.index)
+
     st.markdown(f"**{len(df_vis)} empresas exibidas**")
 
     # ── Tabela ────────────────────────────────────────────────────────────────
     st.dataframe(
-        df_vis,
+        df_exibicao,
         use_container_width=True,
         height=520,
+        hide_index=True,
         column_config={
-            "CNPJ":          st.column_config.TextColumn("CNPJ",          width="medium"),
-            "Razão Social":  st.column_config.TextColumn("Razão Social",  width="large"),
-            "Nome Fantasia": st.column_config.TextColumn("Nome Fantasia", width="large"),
-            "Telefone 1":    st.column_config.TextColumn("Telefone",      width="small"),
-            "Email":         st.column_config.TextColumn("E-mail",        width="medium"),
-            "Município":     st.column_config.TextColumn("Município",     width="medium"),
-            "UF":            st.column_config.TextColumn("UF",            width="small"),
-            "Porte":         st.column_config.TextColumn("Porte",         width="small"),
+            "Número do telefone": st.column_config.TextColumn("Número do telefone", width="medium"),
+            "Nome do cliente":    st.column_config.TextColumn("Nome do cliente",    width="large"),
+            "Cidade":             st.column_config.TextColumn("Cidade",             width="medium"),
+            "Descrição CNAE":     st.column_config.TextColumn("Descrição CNAE",     width="large"),
             "Google Maps":   st.column_config.LinkColumn(
                 "Google Maps",
                 display_text="Abrir busca",

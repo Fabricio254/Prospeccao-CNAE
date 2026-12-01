@@ -23,6 +23,19 @@ O catálogo agora possui 17 segmentos. Essas quatro opções também aparecem co
 categorias no modo **🗺️ Google Maps**, com termos de pesquisa correspondentes.
 O CNAE de bares cobre estabelecimentos com e sem entretenimento.
 
+## Colunas da tabela de empresas exibidas
+
+A tabela de resultados CNAE mostra somente estas colunas, nesta ordem:
+
+1. Número do telefone;
+2. Nome do cliente (nome fantasia, usando a razão social como alternativa);
+3. Cidade (município e UF, quando disponíveis);
+4. Descrição CNAE;
+5. Google Maps.
+
+O índice da tabela fica oculto. Os filtros, o seletor de detalhes por CNPJ e os
+downloads CSV/Excel continuam usando o conjunto completo de dados.
+
 ## O que foi alterado
 
 No arquivo `Propescao.py`, foram adicionados quatro grupos ao dicionário
