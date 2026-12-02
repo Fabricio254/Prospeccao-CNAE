@@ -177,8 +177,6 @@ def search_businesses(category, city, state):
                 "UF": str(state).strip().upper(),
                 "Site": website,
                 "Ficha no diretório": detail_url,
-                "Fonte": "BuscJá (redirecionamento do TeleListas.net)",
-                "WhatsApp confirmado": "Não verificado",
             }
         )
 
