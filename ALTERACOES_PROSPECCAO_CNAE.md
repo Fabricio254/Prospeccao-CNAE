@@ -275,6 +275,19 @@ A suite `test_apontador_search.py` também verifica um HTTP 503 temporário que 
 recupera na tentativa seguinte e a interrupção explícita sem resultados parciais
 quando as novas tentativas se esgotam.
 
+## Conferência manual de telefone no WhatsApp Web
+
+Nas tabelas de resultados de **Buscar por Segmento / CNAE**, importação CSV do
+**Google Maps** e **Buscar no Apontador**, os telefones válidos agora são links
+para `https://web.whatsapp.com/send?phone=...`. Ao clicar, o usuário abre o
+WhatsApp Web para conferir manualmente se o número está registrado.
+
+Esse link não verifica a conta automaticamente, não confirma que o número é
+WhatsApp e não envia mensagem. A interface continua identificando o telefone
+como não verificado. Os números originais são preservados nos arquivos CSV/Excel
+de CNAE, Google Maps e Apontador; a URL clicável é aplicada somente à cópia usada
+para exibição nas tabelas. Telefones incompletos não recebem link.
+
 Validação manual realizada: a busca pública de **administradoras de condomínios
 em Vila Velha/ES** percorreu a paginação do diretório e retornou 203 anúncios
 com telefone (anúncios sem telefone foram omitidos). O GuiaMais também foi

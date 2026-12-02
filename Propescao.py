@@ -12,6 +12,7 @@ from urllib.parse import quote_plus
 
 from apontador_search import search_businesses
 from maps_csv import guess_column, normalize_maps_leads, read_maps_csv, safe_export_frame
+from whatsapp_links import linkify_phone_column, whatsapp_display_text
 
 arquivo_csv_maps = None
 
@@ -1024,6 +1025,7 @@ if aba == "🔍 Buscar por Segmento / CNAE" and btn_buscar:
         "Descrição CNAE": df_vis["Descrição CNAE"],
         "Google Maps": df_vis["Google Maps"],
     }, index=df_vis.index)
+    df_exibicao = linkify_phone_column(df_exibicao, "Número do telefone")
 
     st.markdown(f"**{len(df_vis)} empresas exibidas**")
 
@@ -1034,7 +1036,12 @@ if aba == "🔍 Buscar por Segmento / CNAE" and btn_buscar:
         height=520,
         hide_index=True,
         column_config={
-            "Número do telefone": st.column_config.TextColumn("Número do telefone", width="medium"),
+            "Número do telefone": st.column_config.LinkColumn(
+                "Número do telefone",
+                help="Clique para abrir o WhatsApp Web e conferir este número.",
+                display_text=whatsapp_display_text(),
+                width="medium",
+            ),
             "Nome do cliente":    st.column_config.TextColumn("Nome do cliente",    width="large"),
             "Cidade":             st.column_config.TextColumn("Cidade",             width="medium"),
             "Descrição CNAE":     st.column_config.TextColumn("Descrição CNAE",     width="large"),
@@ -1309,11 +1316,20 @@ if arquivo_csv_maps is not None:
                     f"{len(imported_leads)} leads importados · "
                     f"{missing_phones} sem telefone informado · WhatsApp não verificado"
                 )
+                maps_display_leads = linkify_phone_column(
+                    imported_leads, "Telefone comercial listado"
+                )
                 st.dataframe(
-                    imported_leads,
+                    maps_display_leads,
                     use_container_width=True,
                     hide_index=True,
                     column_config={
+                        "Telefone comercial listado": st.column_config.LinkColumn(
+                            "Telefone comercial listado",
+                            help="Clique para abrir o WhatsApp Web e conferir este número.",
+                            display_text=whatsapp_display_text(),
+                            width="medium",
+                        ),
                         "Link da ficha/fonte": st.column_config.LinkColumn(
                             "Link da ficha/fonte",
                             display_text="Abrir perfil/busca",
@@ -1387,11 +1403,20 @@ if aba == "📒 Buscar no Apontador":
                 "não é verificado como WhatsApp."
             )
             apontador_frame = pd.DataFrame(apontador_results)
+            apontador_display_frame = linkify_phone_column(
+                apontador_frame, "Telefone comercial"
+            )
             st.dataframe(
-                apontador_frame,
+                apontador_display_frame,
                 use_container_width=True,
                 hide_index=True,
                 column_config={
+                    "Telefone comercial": st.column_config.LinkColumn(
+                        "Telefone comercial",
+                        help="Clique para abrir o WhatsApp Web e conferir este número.",
+                        display_text=whatsapp_display_text(),
+                        width="medium",
+                    ),
                     "Site": st.column_config.LinkColumn(
                         "Site da empresa", display_text="Abrir site", width="small"
                     ),
