@@ -10,6 +10,7 @@ import hashlib
 from pathlib import Path
 from urllib.parse import quote_plus
 
+from buscja_search import search_businesses
 from maps_csv import guess_column, normalize_maps_leads, read_maps_csv, safe_export_frame
 
 arquivo_csv_maps = None
@@ -769,7 +770,15 @@ with st.sidebar:
         nome_empresa = st.text_input("Nome da sua empresa:", placeholder="Ex: ZampaSys")
         oferta_empresa = st.text_input("Produto ou serviço oferecido:", placeholder="Ex: soluções de gestão")
     st.divider()
-    aba = st.radio("Modo:", ["🔍 Buscar por Segmento / CNAE", "🏢 Consultar CNPJ", "🗺️ Google Maps"])
+    aba = st.radio(
+        "Modo:",
+        [
+            "🔍 Buscar por Segmento / CNAE",
+            "🏢 Consultar CNPJ",
+            "🗺️ Google Maps",
+            "📒 Buscar no TeleListas",
+        ],
+    )
 
     if aba == "🔍 Buscar por Segmento / CNAE":
 
@@ -819,7 +828,7 @@ with st.sidebar:
         cnpj_input = st.text_input("CNPJ:", placeholder="00.000.000/0001-00")
         btn_cnpj   = st.button("🔍 Consultar", type="primary", use_container_width=True)
 
-    else:  # Google Maps
+    elif aba == "🗺️ Google Maps":
         arquivo_csv_maps = st.file_uploader(
             "Importar CSV do Mapa Leads ou de uma extensão",
             type=["csv"],
@@ -863,6 +872,59 @@ with st.sidebar:
         )
         st.divider()
         btn_maps = st.button("🗺️ Abrir busca no Google Maps", type="primary", use_container_width=True)
+
+    else:  # TeleListas / BuscJá
+        st.markdown("**📒 Busca no TeleListas / BuscJá**")
+        st.caption(
+            "O endereço TeleListas.net redireciona para o BuscJá. "
+            "A busca consulta uma página pública para a categoria e cidade escolhidas."
+        )
+        telelistas_categories = {
+            "Personalizada": None,
+            "Escritórios de contabilidade": "escritórios de contabilidade",
+            "Hotéis": "hotéis",
+            "Administradoras de condomínios": "administradoras de condomínios",
+            "Escolas particulares": "escolas particulares",
+            "Agências de viagens": "agências de viagens",
+            "Restaurantes": "restaurantes",
+            "Bares": "bares",
+            "Supermercados": "supermercados",
+            "Construção civil": "construtoras",
+            "Transporte e logística": "transportadoras",
+            "Indústria": "indústrias",
+            "Serviços profissionais": "serviços profissionais",
+        }
+        telelistas_category = st.selectbox(
+            "Categoria:", list(telelistas_categories), key="telelistas_category"
+        )
+        if telelistas_categories[telelistas_category] is None:
+            telelistas_term = st.text_input(
+                "Atividade ou categoria:",
+                placeholder="Ex.: clínicas odontológicas, oficinas mecânicas",
+                key="telelistas_custom_term",
+            ).strip()
+        else:
+            telelistas_term = telelistas_categories[telelistas_category]
+            st.caption(f"🔎 Buscando: *{telelistas_term}*")
+        telelistas_city = st.text_input(
+            "Cidade:", placeholder="Ex.: Vitória", key="telelistas_city"
+        ).strip()
+        telelistas_state = st.selectbox(
+            "Estado:",
+            ESTADOS[1:],
+            key="telelistas_state",
+            format_func=lambda uf: uf or "Selecione",
+        )
+        st.caption(
+            "Serão mostrados anúncios com telefone publicado. "
+            "O número não é verificado como WhatsApp."
+        )
+        btn_telelistas = st.button(
+            "🔎 Buscar empresas",
+            type="primary",
+            use_container_width=True,
+            key="search_telelistas",
+        )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1280,3 +1342,84 @@ if arquivo_csv_maps is not None:
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True,
                 )
+
+
+if aba == "📒 Buscar no TeleListas":
+    if btn_telelistas:
+        if not telelistas_term:
+            st.error("Informe uma atividade ou selecione uma categoria.")
+            st.session_state.pop("telelistas_results", None)
+        elif not telelistas_city or not telelistas_state:
+            st.error("Informe a cidade e o estado para pesquisar.")
+            st.session_state.pop("telelistas_results", None)
+        else:
+            try:
+                with st.spinner(
+                    f"Consultando anúncios de {telelistas_term} em "
+                    f"{telelistas_city} / {telelistas_state}..."
+                ):
+                    telelistas_results = search_businesses(
+                        telelistas_term, telelistas_city, telelistas_state
+                    )
+            except (RuntimeError, ValueError) as exc:
+                st.session_state.pop("telelistas_results", None)
+                st.error(str(exc))
+            else:
+                st.session_state["telelistas_results"] = telelistas_results
+                st.session_state["telelistas_search_summary"] = (
+                    telelistas_term,
+                    telelistas_city,
+                    telelistas_state,
+                )
+
+    telelistas_results = st.session_state.get("telelistas_results")
+    if telelistas_results is not None:
+        if not telelistas_results:
+            st.info(
+                "A busca não encontrou anúncios com telefone nessa categoria e cidade. "
+                "Experimente outro termo ou confira a grafia da localidade."
+            )
+        else:
+            quantidade = len(telelistas_results)
+            substantivo = "empresa encontrada" if quantidade == 1 else "empresas encontradas"
+            st.subheader(f"📒 {quantidade} {substantivo}")
+            st.caption(
+                "Fonte: BuscJá (TeleListas.net redireciona para este site). "
+                "A busca mostra o telefone publicado no anúncio; WhatsApp não verificado."
+            )
+            telelistas_frame = pd.DataFrame(telelistas_results)
+            st.dataframe(
+                telelistas_frame,
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "Site": st.column_config.LinkColumn(
+                        "Site da empresa", display_text="Abrir site", width="small"
+                    ),
+                    "Ficha no diretório": st.column_config.LinkColumn(
+                        "Fonte", display_text="Abrir anúncio", width="small"
+                    ),
+                },
+            )
+
+            safe_telelistas_frame = safe_export_frame(telelistas_frame)
+            telelistas_csv = safe_telelistas_frame.to_csv(index=False).encode("utf-8-sig")
+            telelistas_excel = io.BytesIO()
+            safe_telelistas_frame.to_excel(
+                telelistas_excel, index=False, sheet_name="Empresas"
+            )
+            dl_csv, dl_excel = st.columns(2)
+            dl_csv.download_button(
+                "⬇️ Baixar CSV",
+                telelistas_csv,
+                "empresas_telelistas.csv",
+                "text/csv",
+                use_container_width=True,
+            )
+            dl_excel.download_button(
+                "⬇️ Baixar Excel",
+                telelistas_excel.getvalue(),
+                "empresas_telelistas.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                use_container_width=True,
+            )

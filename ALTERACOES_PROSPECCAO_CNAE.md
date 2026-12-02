@@ -232,3 +232,32 @@ Materiais de referência enviados pelo usuário:
 2. [Demonstração de extração com Instant Data Scraper](https://www.youtube.com/watch?v=kTbHux5E9g4&t=193).
 
 Não descrever a coleta automática como existente: a implementação atual apenas importa um arquivo obtido manualmente na ferramenta externa.
+
+## Busca direta no TeleListas / BuscJá
+
+O modo **Buscar no TeleListas** foi adicionado ao app. O domínio `telelistas.net`
+redireciona para `buscja.com`; a busca direciona uma única consulta pública por
+categoria, cidade e UF, usando o formato de URL oferecido pelo próprio diretório.
+
+Para fazer uma consulta:
+
+1. Selecione **Buscar no TeleListas** no campo **Modo**.
+2. Escolha uma categoria ou informe uma atividade personalizada.
+3. Informe cidade e UF e clique em **Buscar empresas**.
+4. Revise nome, telefone comercial listado, endereço, site (quando publicado) e
+   link para o anúncio de origem.
+5. Se desejar, baixe os resultados em CSV ou Excel.
+
+A integração faz apenas a consulta solicitada pelo usuário, sem percorrer
+categorias ou cidades em massa. Mostra apenas anúncios que publicam telefone e
+elimina repetições, preservando a primeira ocorrência. A origem fica indicada
+como BuscJá/TeleListas; o telefone não é confirmado como WhatsApp. O diretório
+consultado não fornece classificação/quantidade de avaliações nesta página,
+portanto esses campos não são exibidos. Nenhum lead é gravado permanentemente
+nem enviado a terceiros pelo app.
+
+Validação realizada: consulta pontual de **escritórios de contabilidade em
+Vitória/ES** retornou listagens públicas com telefones; os links de anúncio
+foram preservados. Os testes cobrem construção da rota, UF inválida, extração
+dos campos, exclusão de anúncios sem telefone, deduplicação, falhas HTTP e
+proteção contra redirecionamento para outro domínio.
