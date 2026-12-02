@@ -286,6 +286,8 @@ Um ícone de copiar aparece ao lado de cada telefone. Ao clicar nele, o número
 exibido é copiado para a área de transferência, pronto para colar em outro
 local. A pesquisa no campo da tabela e a ordenação por cabeçalho continuam
 disponíveis; os downloads CSV/Excel permanecem separados da tabela.
+Na tabela do Apontador, o link da ficha usa a coluna de anúncio realmente
+fornecida pela busca; não é presumida uma coluna de site independente.
 
 Esse link não verifica a conta automaticamente, não confirma que o número é
 WhatsApp e não envia mensagem. A interface continua identificando o telefone

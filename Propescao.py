@@ -1382,7 +1382,6 @@ if aba == "📒 Buscar no Apontador":
                     apontador_frame,
                     "Telefone comercial",
                     {
-                        "Site": "Abrir site",
                         "Ficha no diretório": "Abrir anúncio",
                     },
                 ),
