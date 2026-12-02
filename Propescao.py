@@ -1377,13 +1377,13 @@ if aba == "📒 Buscar no Apontador":
                 "não é verificado como WhatsApp."
             )
             apontador_frame = pd.DataFrame(apontador_results)
+            apontador_display_frame = apontador_frame.drop(
+                columns=["Ficha no diretório"]
+            )
             components.html(
                 build_phone_copy_table_html(
-                    apontador_frame,
+                    apontador_display_frame,
                     "Telefone comercial",
-                    {
-                        "Ficha no diretório": "Abrir anúncio",
-                    },
                 ),
                 height=520,
                 scrolling=True,

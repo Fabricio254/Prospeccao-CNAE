@@ -91,7 +91,7 @@ class WhatsappLinksTests(unittest.TestCase):
         self.assertNotIn('href="javascript:alert(1)"', table_html)
         self.assertIn("javascript:alert(1)", table_html)
 
-    def test_apontador_columns_render_without_optional_website(self):
+    def test_apontador_listing_column_is_removed_from_display_only(self):
         source = pd.DataFrame(
             [
                 {
@@ -104,18 +104,20 @@ class WhatsappLinksTests(unittest.TestCase):
                 }
             ]
         )
+        display = source.drop(columns=["Ficha no diretório"])
 
         table_html = build_phone_copy_table_html(
-            source,
+            display,
             "Telefone comercial",
-            {"Ficha no diretório": "Abrir anúncio"},
         )
 
         self.assertIn("Oficina A", table_html)
         self.assertIn(
             'href="https://web.whatsapp.com/send?phone=552733334444"', table_html
         )
-        self.assertIn("Abrir anúncio", table_html)
+        self.assertNotIn("Ficha no diretório", table_html)
+        self.assertNotIn("Abrir anúncio", table_html)
+        self.assertIn("Ficha no diretório", source.columns)
 
 
 if __name__ == "__main__":
