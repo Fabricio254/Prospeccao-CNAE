@@ -6,8 +6,13 @@ import time
 import re
 import io
 import base64
+import hashlib
 from pathlib import Path
 from urllib.parse import quote_plus
+
+from maps_csv import guess_column, normalize_maps_leads, read_maps_csv, safe_export_frame
+
+arquivo_csv_maps = None
 
 _LOGO_DATA_URI = "data:image/svg+xml;base64," + base64.b64encode(
     Path(__file__).with_name("zampasys_logo.svg").read_bytes()
@@ -815,6 +820,13 @@ with st.sidebar:
         btn_cnpj   = st.button("🔍 Consultar", type="primary", use_container_width=True)
 
     else:  # Google Maps
+        arquivo_csv_maps = st.file_uploader(
+            "Importar CSV do Mapa Leads ou de uma extensão",
+            type=["csv"],
+            help="Exporte os resultados manualmente na ferramenta e carregue o CSV aqui. "
+                 "O app não coleta dados diretamente do Google Maps.",
+            key="maps_leads_csv",
+        )
         st.markdown("**🗺️ Busca no Google Maps**")
         st.caption("A busca abre o Google Maps em outra página. Consulte e copie os telefones diretamente dos resultados.")
 
@@ -1134,3 +1146,137 @@ elif aba == "🗺️ Google Maps" and btn_maps:
             url_estado,
             use_container_width=True,
         )
+
+
+if arquivo_csv_maps is not None:
+    st.divider()
+    st.markdown("### Importar telefones comerciais")
+    st.caption(
+        "Carregue um CSV exportado manualmente pelo Mapa Leads ou por uma extensão, "
+        "como Instant Data Scraper. O telefone listado não confirma que o número "
+        "tenha WhatsApp ou esteja ativo."
+    )
+
+    csv_content = arquivo_csv_maps.getvalue()
+    if len(csv_content) > 10 * 1024 * 1024:
+        st.error("O CSV excede o limite de 10 MB.")
+    else:
+        upload_id = hashlib.sha256(csv_content).hexdigest()[:12]
+        if st.session_state.get("maps_import_upload_id") != upload_id:
+            st.session_state.pop("maps_imported_leads", None)
+            st.session_state["maps_import_upload_id"] = upload_id
+
+        try:
+            csv_frame = read_maps_csv(csv_content)
+        except ValueError as exc:
+            st.error(str(exc))
+        else:
+            st.caption(f"Arquivo carregado: {arquivo_csv_maps.name} · {len(csv_frame)} linhas")
+            columns = list(csv_frame.columns)
+            required_options = ["— Selecionar coluna —"] + columns
+            optional_options = ["— Não usar —"] + columns
+
+            def _column_choice(label, field, options):
+                guessed = guess_column(columns, field)
+                default = guessed if guessed else options[0]
+                selected = st.selectbox(
+                    label,
+                    options,
+                    index=options.index(default),
+                    key=f"maps_csv_{field}_{upload_id}",
+                )
+                return "" if selected == options[0] else selected
+
+            with st.expander("Confira o mapeamento das colunas", expanded=True):
+                map_col1, map_col2 = st.columns(2)
+                with map_col1:
+                    maps_company_col = _column_choice(
+                        "Nome do estabelecimento *", "company", required_options
+                    )
+                    maps_address_col = _column_choice(
+                        "Endereço", "address", optional_options
+                    )
+                    maps_category_col = _column_choice(
+                        "Categoria", "category", optional_options
+                    )
+                with map_col2:
+                    maps_phone_col = _column_choice(
+                        "Telefone comercial *", "phone", required_options
+                    )
+                    maps_city_col = _column_choice(
+                        "Cidade", "city", optional_options
+                    )
+                    maps_state_col = _column_choice(
+                        "UF/Estado", "state", optional_options
+                    )
+                    maps_url_col = _column_choice(
+                        "Link do perfil no Maps", "maps_url", optional_options
+                    )
+
+            if st.button(
+                "Preparar leads do CSV",
+                type="primary",
+                use_container_width=True,
+                key="prepare_maps_csv",
+            ):
+                if not maps_company_col or not maps_phone_col:
+                    st.error("Selecione as colunas de nome do estabelecimento e telefone.")
+                else:
+                    try:
+                        imported_leads = normalize_maps_leads(
+                            csv_frame,
+                            {
+                                "company": maps_company_col,
+                                "phone": maps_phone_col,
+                                "address": maps_address_col,
+                                "city": maps_city_col,
+                                "state": maps_state_col,
+                                "category": maps_category_col,
+                                "maps_url": maps_url_col,
+                            },
+                        )
+                    except ValueError as exc:
+                        st.error(str(exc))
+                    else:
+                        st.session_state["maps_imported_leads"] = imported_leads
+                        st.success(f"{len(imported_leads)} leads prontos para revisão.")
+
+            imported_leads = st.session_state.get("maps_imported_leads")
+            if imported_leads is not None:
+                missing_phones = imported_leads["Telefone comercial listado"].eq("").sum()
+                st.caption(
+                    f"{len(imported_leads)} leads importados · "
+                    f"{missing_phones} sem telefone informado · WhatsApp não verificado"
+                )
+                st.dataframe(
+                    imported_leads,
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "Link da ficha/fonte": st.column_config.LinkColumn(
+                            "Link da ficha/fonte",
+                            display_text="Abrir perfil/busca",
+                            width="medium",
+                        )
+                    },
+                )
+
+                export_leads = safe_export_frame(imported_leads)
+                csv_download = export_leads.to_csv(index=False).encode("utf-8-sig")
+                excel_download = io.BytesIO()
+                export_leads.to_excel(excel_download, index=False, sheet_name="Leads")
+                download_csv, download_excel = st.columns(2)
+                download_csv.download_button(
+                    "Baixar CSV",
+                    csv_download,
+                    "leads_google_maps.csv",
+                    "text/csv",
+                    use_container_width=True,
+                )
+                download_excel.download_button(
+                    "Baixar Excel",
+                    excel_download.getvalue(),
+                    "leads_google_maps.xlsx",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    use_container_width=True,
+                )

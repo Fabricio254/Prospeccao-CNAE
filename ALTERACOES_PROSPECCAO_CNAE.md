@@ -187,3 +187,48 @@ login nesta sessão.
 - [ ] Conferir links de busca no navegador para algumas categorias e cidades.
 - [x] Publicação na branch `main` e verificação de que a aplicação responde.
 - [ ] Conferência dos novos segmentos dentro da interface autenticada.
+
+## Telefones comerciais do Google Maps — importação manual implementada
+
+### Contexto confirmado
+
+- Aplicação publicada: <https://prospeccao-cnae.streamlit.app>.
+- Repositório-fonte: <https://github.com/Fabricio254/Prospeccao-CNAE>.
+- Arquivo principal: [`Propescao.py`](https://github.com/Fabricio254/Prospeccao-CNAE/blob/main/Propescao.py).
+- A interface já oferece os modos **Buscar por Segmento / CNAE**, **Consultar CNPJ** e **Google Maps**.
+- O modo Google Maps monta links de busca por categoria/segmento e localização. A consulta e a exportação de telefones não são feitas automaticamente pelo Maps.
+- O app agora permite importar um CSV exportado manualmente pelo Mapa Leads ou por uma extensão como Instant Data Scraper. Não há integração direta com essas ferramentas nem coleta automática do Google Maps.
+- Na importação, o usuário pode mapear as colunas de nome, telefone e outros campos. O app tenta reconhecer cabeçalhos comuns em português e inglês e preserva o telefone como texto.
+- A tabela normalizada mostra empresa, telefone comercial listado, endereço/localização, categoria, link da ficha/fonte, origem do contato e o aviso de WhatsApp não verificado. Quando o CSV não contém um link web válido, é gerado um link de busca do Maps.
+- Os leads importados podem ser baixados como CSV ou Excel. Células iniciadas por caracteres que podem ser interpretados como fórmulas são escapadas nos arquivos exportados.
+- A busca cadastral por CNAE pode retornar telefone de contador ou outro contato cadastral. Esse dado não comprova que o contato seja sócio, responsável comercial ou WhatsApp da empresa.
+
+### Solicitação do usuário
+
+Adicionar uma opção/fluxo de prospecção para localizar o telefone comercial que a própria empresa exibe publicamente no perfil do Google Maps/Google Meu Negócio. A intenção é complementar, e não substituir, as buscas por CNAE e CNPJ, priorizando um canal de atendimento comercial que possa também receber mensagens pelo WhatsApp.
+
+O telefone publicado deve ser tratado como **telefone comercial listado**, não como WhatsApp confirmado: a presença do número no perfil não prova que tenha WhatsApp ou que esteja ativo. Não enviar mensagens automaticamente.
+
+### Fluxo implementado para o teste
+
+- Os modos de busca por CNAE e CNPJ permanecem inalterados.
+- No modo Google Maps, o app continua abrindo buscas externas por categoria/termo e cidade/estado.
+- Para testar a extração, exporte manualmente os resultados da ferramenta escolhida em CSV e carregue o arquivo pelo campo de importação no modo Google Maps.
+- Revise o mapeamento automático das colunas; selecione manualmente nome e telefone se os cabeçalhos não forem reconhecidos.
+- Revise os leads e baixe CSV/Excel. Linhas sem telefone permanecem identificadas como sem telefone, sem inferir contato cadastral.
+- O fluxo não confirma disponibilidade de WhatsApp, não envia mensagens e não realiza scraping automático nem chamadas à API do Google.
+
+### Próxima etapa — automação direta (não implementada)
+
+Caso se queira buscar e preencher os resultados diretamente no app, será necessário escolher uma fonte de dados suportada e avaliar credenciais, preço, cotas, cobertura e termos de uso. A API oficial do Google Places é uma alternativa a avaliar; a importação CSV atual não requer API key e não gera custo de API.
+
+### Referências e decisões pendentes
+
+Mapa Leads e extensões de navegador como Instant Data Scraper foram citados como exemplos de ferramentas que apresentam ou extraem telefones de fichas comerciais. São referências de experiência/resultado desejado, não uma decisão para incorporar essas ferramentas ou automatizar extração pelo navegador.
+
+Materiais de referência enviados pelo usuário:
+
+1. [Demonstração de prospecção com Mapa Leads](https://www.youtube.com/watch?v=XgqduWuNzfk).
+2. [Demonstração de extração com Instant Data Scraper](https://www.youtube.com/watch?v=kTbHux5E9g4&t=193).
+
+Não descrever a coleta automática como existente: a implementação atual apenas importa um arquivo obtido manualmente na ferramenta externa.
