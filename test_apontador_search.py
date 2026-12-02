@@ -58,6 +58,30 @@ _PAGE_1_WITH_NEXT = """
 """
 
 
+_MULTIPLE_PHONES_HTML = """
+<div class="poi search-result">
+  <h3 class="title title--search-result">
+    <a href="/local/es/vila_velha/C123/oficina-a.html">Oficina A</a>
+  </h3>
+  <div class="search-result__address">Rua A, 10</div>
+  <a class="phone" href="tel:+55 27 3333-4444">+55 27 3333-4444</a>
+  <a class="phone" href="tel:+55 27 99999-1234">+55 27 99999-1234</a>
+  <a class="phone" href="tel:+55 27 99999-1234">+55 27 99999-1234</a>
+</div>
+"""
+
+_MULTIPLE_LANDLINES_HTML = """
+<div class="poi search-result">
+  <h3 class="title title--search-result">
+    <a href="/local/es/vila_velha/C123/oficina-a.html">Oficina A</a>
+  </h3>
+  <div class="search-result__address">Rua A, 10</div>
+  <a class="phone" href="tel:+55 27 3333-4444">+55 27 3333-4444</a>
+  <a class="phone" href="tel:+55 27 3333-5555">+55 27 3333-5555</a>
+</div>
+"""
+
+
 class ApontadorSearchTests(unittest.TestCase):
     def test_builds_category_city_state_query(self):
         self.assertEqual(
@@ -107,6 +131,44 @@ class ApontadorSearchTests(unittest.TestCase):
         get.assert_called_once()
         self.assertFalse(get.call_args.kwargs["allow_redirects"])
         sleep.assert_not_called()
+
+    @patch("apontador_search.requests.Session")
+    @patch("apontador_search.time.sleep")
+    def test_prefers_brazilian_mobile_when_listing_has_multiple_phones(
+        self, sleep, session_factory
+    ):
+        response = Mock(
+            status_code=200,
+            url="https://www.apontador.com.br/local/search.html?q=oficina",
+            text=_MULTIPLE_PHONES_HTML,
+        )
+        session_factory.return_value.get.return_value = response
+
+        results = search_businesses("oficina", "Vila Velha", "ES")
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(
+            results[0]["Telefone comercial"], "+55 27 99999-1234"
+        )
+
+    @patch("apontador_search.requests.Session")
+    @patch("apontador_search.time.sleep")
+    def test_uses_first_number_when_no_mobile_can_be_identified(
+        self, sleep, session_factory
+    ):
+        response = Mock(
+            status_code=200,
+            url="https://www.apontador.com.br/local/search.html?q=oficina",
+            text=_MULTIPLE_LANDLINES_HTML,
+        )
+        session_factory.return_value.get.return_value = response
+
+        results = search_businesses("oficina", "Vila Velha", "ES")
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(
+            results[0]["Telefone comercial"], "+55 27 3333-4444"
+        )
 
     @patch("apontador_search.requests.Session")
     @patch("apontador_search.time.sleep")

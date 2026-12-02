@@ -63,7 +63,7 @@ class _SearchResultsParser(HTMLParser):
         if tag == "div" and {"poi", "search-result"}.issubset(classes):
             self._active_result = {
                 "depth": len(self._stack),
-                "listing": {"name": "", "phone": "", "address": "", "url": ""},
+                "listing": {"name": "", "phones": [], "address": "", "url": ""},
             }
             self.results.append(self._active_result["listing"])
 
@@ -95,7 +95,11 @@ class _SearchResultsParser(HTMLParser):
         if self._capture and self._capture["tag"] == tag:
             value = re.sub(r"\s+", " ", "".join(self._capture["parts"])).strip()
             if self._active_result:
-                self._active_result["listing"][self._capture["field"]] = value
+                field = self._capture["field"]
+                if field == "phone":
+                    self._active_result["listing"]["phones"].append(value)
+                else:
+                    self._active_result["listing"][field] = value
             self._capture = None
 
         if self._stack and tag in self._stack:
@@ -130,6 +134,36 @@ def _validate_next_page_url(current_url, next_page_url):
             "O Apontador retornou um link de paginação inválido; a busca foi interrompida."
         )
     return candidate
+
+
+def _phone_digits(phone):
+    return re.sub(r"\D", "", phone)
+
+
+def _is_brazilian_mobile(phone):
+    digits = _phone_digits(phone)
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if digits.startswith("55") and len(digits) in {12, 13}:
+        digits = digits[2:]
+    if len(digits) == 12 and digits.startswith("0"):
+        digits = digits[1:]
+    return len(digits) == 11 and digits[2] == "9"
+
+
+def _preferred_phone(phones):
+    unique_phones = []
+    seen_digits = set()
+    for phone in phones:
+        digits = _phone_digits(phone)
+        if digits and digits not in seen_digits:
+            unique_phones.append(phone)
+            seen_digits.add(digits)
+
+    return next(
+        (phone for phone in unique_phones if _is_brazilian_mobile(phone)),
+        unique_phones[0] if unique_phones else "",
+    )
 
 
 def _retry_delay(retry_after, attempt):
@@ -243,7 +277,7 @@ def search_businesses(category, city, state):
                 (
                     listing["url"].strip(),
                     listing["name"].strip().casefold(),
-                    re.sub(r"\D", "", listing["phone"]),
+                    tuple(sorted(_phone_digits(phone) for phone in listing["phones"])),
                     listing["address"].strip().casefold(),
                 )
                 for listing in parser.results
@@ -254,7 +288,7 @@ def search_businesses(category, city, state):
 
             for listing in parser.results:
                 name = listing["name"].strip()
-                phone = listing["phone"].strip()
+                phone = _preferred_phone(listing["phones"])
                 if not name or not phone:
                     continue
 

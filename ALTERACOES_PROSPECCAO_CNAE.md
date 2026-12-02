@@ -251,6 +251,14 @@ Para fazer uma consulta:
 4. Revise empresa, telefone comercial e endereço.
 5. Se desejar, baixe os resultados em CSV ou Excel.
 
+Quando um anúncio retorna mais de um telefone, a busca identifica números
+móveis brasileiros pelo padrão de DDD + número de 9 dígitos iniciado por 9 e
+prioriza o primeiro celular encontrado. Se não houver um celular identificável,
+usa o primeiro telefone listado. A verificação de 12 anúncios públicos
+encontrou um único telefone distinto por anúncio; por isso, não confirma que
+todos os perfis aceitem cadastrar vários números, mas a extração já trata esse
+caso quando os telefones são apresentados na página.
+
 A integração faz uma consulta pública por solicitação e percorre as páginas
 indicadas pelo link **Próximo** do diretório, reunindo os anúncios encontrados.
 Páginas repetidas encerram a navegação para evitar ciclos; há um limite de
