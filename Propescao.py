@@ -777,7 +777,7 @@ with st.sidebar:
             "🔍 Buscar por Segmento / CNAE",
             "🏢 Consultar CNPJ",
             "🗺️ Google Maps",
-            "📒 Buscar no Apontador",
+            "📒 Prospecção por Localidade",
         ],
     )
 
@@ -874,10 +874,10 @@ with st.sidebar:
         st.divider()
         btn_maps = st.button("🗺️ Abrir busca no Google Maps", type="primary", use_container_width=True)
 
-    else:  # Apontador
-        st.markdown("**📒 Busca no Apontador**")
+    else:  # Directory-backed local search
+        st.markdown("**📒 Prospecção por Localidade**")
         st.caption(
-            "A busca consulta uma página pública do Apontador para a categoria e cidade escolhidas."
+            "Pesquise empresas por categoria e localidade para encontrar novas oportunidades comerciais."
         )
         apontador_categories = {
             "Personalizada": None,
@@ -1333,7 +1333,7 @@ if arquivo_csv_maps is not None:
                 )
 
 
-if aba == "📒 Buscar no Apontador":
+if aba == "📒 Prospecção por Localidade":
     if btn_apontador:
         if not apontador_term:
             st.error("Informe uma atividade ou selecione uma categoria.")
@@ -1373,7 +1373,7 @@ if aba == "📒 Buscar no Apontador":
             substantivo = "empresa encontrada" if quantidade == 1 else "empresas encontradas"
             st.subheader(f"📒 {quantidade} {substantivo}")
             st.caption(
-                "Fonte: Apontador. Todas as páginas disponíveis; o telefone publicado "
+                "Resultados de todas as páginas disponíveis; o telefone publicado "
                 "não é verificado como WhatsApp."
             )
             apontador_frame = pd.DataFrame(apontador_results)
@@ -1399,14 +1399,14 @@ if aba == "📒 Buscar no Apontador":
             dl_csv.download_button(
                 "⬇️ Baixar CSV",
                 apontador_csv,
-                "empresas_apontador.csv",
+                "empresas_por_localidade.csv",
                 "text/csv",
                 use_container_width=True,
             )
             dl_excel.download_button(
                 "⬇️ Baixar Excel",
                 apontador_excel.getvalue(),
-                "empresas_apontador.xlsx",
+                "empresas_por_localidade.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 use_container_width=True,
             )

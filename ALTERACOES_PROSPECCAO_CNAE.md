@@ -233,20 +233,22 @@ Materiais de referência enviados pelo usuário:
 
 Não descrever a coleta automática como existente: a implementação atual apenas importa um arquivo obtido manualmente na ferramenta externa.
 
-## Busca de empresas no Apontador
+## Prospecção por localidade
 
-O modo de busca antes chamado **Buscar no TeleListas** foi substituído por
+O modo de busca antes chamado **Buscar no TeleListas** foi implementado como
 **Buscar no Apontador**. O TeleListas passou a responder com HTTP 410 e o
 BuscJá, para onde o domínio redirecionava, entrou em um ciclo de redirecionamento
 301. Por isso, a integração não tenta mais consultar esses serviços e não faz
 fallback automático para eles: o Apontador é a fonte consultada diretamente.
+Na interface, o modo agora se chama **Prospecção por Localidade** e não exibe
+o nome do fornecedor dos dados.
 
 Para fazer uma consulta:
 
-1. Selecione **Buscar no Apontador** no campo **Modo**.
+1. Selecione **Prospecção por Localidade** no campo **Modo**.
 2. Escolha uma categoria ou informe uma atividade personalizada.
 3. Informe cidade e UF e clique em **Buscar empresas**.
-4. Revise empresa, telefone comercial, endereço e link para o anúncio.
+4. Revise empresa, telefone comercial e endereço.
 5. Se desejar, baixe os resultados em CSV ou Excel.
 
 A integração faz uma consulta pública por solicitação e percorre as páginas
@@ -278,16 +280,17 @@ quando as novas tentativas se esgotam.
 ## Conferência manual de telefone no WhatsApp Web
 
 Nas tabelas de resultados de **Buscar por Segmento / CNAE**, importação CSV do
-**Google Maps** e **Buscar no Apontador**, os telefones válidos agora são links
-para `https://web.whatsapp.com/send?phone=...`. Ao clicar, o usuário abre o
-WhatsApp Web para conferir manualmente se o número está registrado.
+**Google Maps** e **Prospecção por Localidade**, os telefones válidos agora são
+links para `https://web.whatsapp.com/send?phone=...`. Ao clicar, o usuário abre
+o WhatsApp Web para conferir manualmente se o número está registrado.
 
 Um ícone de copiar aparece ao lado de cada telefone. Ao clicar nele, o número
 exibido é copiado para a área de transferência, pronto para colar em outro
 local. A pesquisa no campo da tabela e a ordenação por cabeçalho continuam
 disponíveis; os downloads CSV/Excel permanecem separados da tabela.
-Na tabela do Apontador, a coluna **Ficha no diretório** fica oculta para
-simplificar a visualização; ela continua disponível nos arquivos CSV/Excel.
+Na tabela de **Prospecção por Localidade**, a coluna **Ficha no diretório** fica
+oculta para simplificar a visualização; ela continua disponível nos arquivos
+CSV/Excel.
 
 Esse link não verifica a conta automaticamente, não confirma que o número é
 WhatsApp e não envia mensagem. A interface continua identificando o telefone
