@@ -258,12 +258,22 @@ serviço. Anúncios sem telefone são omitidos e duplicatas de empresa/telefone 
 eliminadas. O telefone publicado não é verificado como WhatsApp. Nenhum lead é
 gravado permanentemente nem enviado a terceiros pelo app.
 
+Erros temporários (HTTP 408, 429, 500, 502, 503 e 504, além de falhas de
+conexão/timeout) recebem até quatro tentativas com espera crescente. Quando
+disponível, o cabeçalho `Retry-After` é respeitado, limitado a 30 segundos. Se
+uma página continuar indisponível, a busca é interrompida com aviso e não exibe
+uma lista parcial como se estivesse completa.
+
 O helper `apontador_search.py` valida categoria, cidade e UF, consulta a rota
 pública de busca, extrai os cartões de resultado, segue a paginação do próprio
 site e impede redirecionamentos ou links de paginação para domínios inesperados.
 Os testes em `test_apontador_search.py` cobrem construção da consulta, entradas
 inválidas, extração e deduplicação entre páginas, repetição de páginas, falha
 HTTP, redirecionamentos e mudanças inesperadas de layout.
+
+A suite `test_apontador_search.py` também verifica um HTTP 503 temporário que se
+recupera na tentativa seguinte e a interrupção explícita sem resultados parciais
+quando as novas tentativas se esgotam.
 
 Validação manual realizada: a busca pública de **administradoras de condomínios
 em Vila Velha/ES** percorreu a paginação do diretório e retornou 203 anúncios

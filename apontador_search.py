@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import re
 import time
 import unicodedata
@@ -14,8 +16,11 @@ _STATE_CODES = {
     "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO",
     "RR", "SC", "SP", "SE", "TO",
 }
-_PAGE_DELAY_SECONDS = 0.25
+_PAGE_DELAY_SECONDS = 0.75
 _MAX_PAGES = 100
+_MAX_REQUEST_ATTEMPTS = 4
+_TRANSIENT_STATUS_CODES = {408, 429, 500, 502, 503, 504}
+_MAX_RETRY_DELAY_SECONDS = 30
 
 
 def search_url(category, city, state):
@@ -127,6 +132,70 @@ def _validate_next_page_url(current_url, next_page_url):
     return candidate
 
 
+def _retry_delay(retry_after, attempt):
+    delay = None
+    if retry_after:
+        try:
+            delay = float(retry_after)
+        except ValueError:
+            try:
+                retry_time = parsedate_to_datetime(retry_after)
+                if retry_time.tzinfo is None:
+                    retry_time = retry_time.replace(tzinfo=timezone.utc)
+                delay = (retry_time - datetime.now(timezone.utc)).total_seconds()
+            except (TypeError, ValueError, OverflowError):
+                delay = None
+
+    if delay is None:
+        delay = 2 ** (attempt - 1)
+    return min(max(delay, 0), _MAX_RETRY_DELAY_SECONDS)
+
+
+def _get_page(session, page_url, page_number):
+    request_options = {
+        "headers": {
+            "User-Agent": "ZampaSysLeadSearch/1.0",
+            "Accept": "text/html",
+        },
+        "timeout": 20,
+        "allow_redirects": False,
+    }
+
+    for attempt in range(1, _MAX_REQUEST_ATTEMPTS + 1):
+        try:
+            response = session.get(page_url, **request_options)
+        except requests.RequestException as exc:
+            if attempt == _MAX_REQUEST_ATTEMPTS:
+                raise RuntimeError(
+                    f"Não foi possível consultar a página {page_number} do Apontador "
+                    f"após {attempt} tentativas. A busca foi interrompida para não "
+                    f"mostrar resultados incompletos. Tente novamente. Detalhe: {exc}"
+                ) from exc
+            time.sleep(_retry_delay(None, attempt))
+            continue
+
+        if response.status_code in _TRANSIENT_STATUS_CODES:
+            if attempt == _MAX_REQUEST_ATTEMPTS:
+                raise RuntimeError(
+                    f"O Apontador permaneceu indisponível na página {page_number} "
+                    f"(HTTP {response.status_code}) após {attempt} tentativas. "
+                    "A busca foi interrompida para não mostrar resultados incompletos. "
+                    "Tente novamente mais tarde."
+                )
+            time.sleep(
+                _retry_delay(response.headers.get("Retry-After"), attempt)
+            )
+            continue
+
+        try:
+            response.raise_for_status()
+        except requests.RequestException as exc:
+            raise RuntimeError(
+                f"Não foi possível consultar a página {page_number} do Apontador: {exc}"
+            ) from exc
+        return response
+
+
 def search_businesses(category, city, state):
     """Fetch every unique public Apontador result page for the requested search."""
     page_url = search_url(category, city, state)
@@ -146,21 +215,7 @@ def search_businesses(category, city, state):
                 time.sleep(_PAGE_DELAY_SECONDS)
             page_number += 1
 
-            try:
-                response = session.get(
-                    page_url,
-                    headers={
-                        "User-Agent": "ZampaSysLeadSearch/1.0",
-                        "Accept": "text/html",
-                    },
-                    timeout=20,
-                    allow_redirects=False,
-                )
-                response.raise_for_status()
-            except requests.RequestException as exc:
-                raise RuntimeError(
-                    f"Não foi possível consultar a página {page_number} do Apontador: {exc}"
-                ) from exc
+            response = _get_page(session, page_url, page_number)
 
             if 300 <= response.status_code < 400:
                 raise RuntimeError(

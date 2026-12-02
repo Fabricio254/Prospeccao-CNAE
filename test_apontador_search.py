@@ -74,6 +74,14 @@ class ApontadorSearchTests(unittest.TestCase):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 search_url(*values)
 
+    def test_retry_delay_uses_retry_after_and_caps_wait(self):
+        self.assertEqual(apontador_search._retry_delay("3", 1), 3)
+        self.assertEqual(
+            apontador_search._retry_delay("120", 1),
+            apontador_search._MAX_RETRY_DELAY_SECONDS,
+        )
+        self.assertEqual(apontador_search._retry_delay(None, 3), 4)
+
     @patch("apontador_search.requests.Session")
     @patch("apontador_search.time.sleep")
     def test_returns_phone_listings_and_deduplicates(self, sleep, session_factory):
@@ -124,13 +132,81 @@ class ApontadorSearchTests(unittest.TestCase):
         results = search_businesses("contabilidade", "Vila Velha", "ES")
 
         self.assertEqual(len(results), 2)
+        self.assertEqual(len(results), 2)
         self.assertEqual(
-            [result["Empresa"] for result in results],
-            ["Escritório A", "Escritório C"],
+            [result["Telefone comercial"] for result in results],
+            ["+55 27 3333-4444", "+55 27 3333-5555"],
         )
         self.assertEqual(get.call_count, 2)
         self.assertIn("page=2", get.call_args_list[1].args[0])
         sleep.assert_called_once()
+
+    @patch("apontador_search.requests.Session")
+    @patch("apontador_search.time.sleep")
+    def test_retries_temporary_503_on_later_page(self, sleep, session_factory):
+        get = session_factory.return_value.get
+        first_page = Mock(
+            status_code=200,
+            url="https://www.apontador.com.br/local/search.html?q=contabilidade",
+            text=_PAGE_1_WITH_NEXT,
+        )
+        unavailable = Mock(
+            status_code=503,
+            headers={"Retry-After": "3"},
+            url=(
+                "https://www.apontador.com.br/local/search.html"
+                "?q=contabilidade&loc=Vila+Velha%2C+ES&page=2"
+            ),
+        )
+        second_page = Mock(
+            status_code=200,
+            url=(
+                "https://www.apontador.com.br/local/search.html"
+                "?q=contabilidade&loc=Vila+Velha%2C+ES&page=2"
+            ),
+            text=_PAGE_2_HTML,
+        )
+        get.side_effect = [first_page, unavailable, second_page]
+
+        results = search_businesses("contabilidade", "Vila Velha", "ES")
+
+        self.assertEqual(len(results), 2)
+        self.assertEqual(get.call_count, 3)
+        self.assertEqual(
+            [call.args[0] for call in sleep.call_args_list],
+            [apontador_search._PAGE_DELAY_SECONDS, 3],
+        )
+
+    @patch("apontador_search.requests.Session")
+    @patch("apontador_search.time.sleep")
+    @patch("apontador_search._MAX_REQUEST_ATTEMPTS", 2)
+    def test_stops_without_partial_results_after_retries_exhausted(
+        self, sleep, session_factory
+    ):
+        get = session_factory.return_value.get
+        first_page = Mock(
+            status_code=200,
+            url="https://www.apontador.com.br/local/search.html?q=contabilidade",
+            text=_PAGE_1_WITH_NEXT,
+        )
+        unavailable = Mock(
+            status_code=503,
+            headers={},
+            url=(
+                "https://www.apontador.com.br/local/search.html"
+                "?q=contabilidade&loc=Vila+Velha%2C+ES&page=2"
+            ),
+        )
+        get.side_effect = [first_page, unavailable, unavailable]
+
+        with self.assertRaisesRegex(
+            RuntimeError, "página 2.*HTTP 503.*resultados incompletos"
+        ):
+            search_businesses("contabilidade", "Vila Velha", "ES")
+
+        self.assertEqual(get.call_count, 3)
+        sleep.assert_any_call(apontador_search._PAGE_DELAY_SECONDS)
+        sleep.assert_any_call(1)
 
     @patch("apontador_search.requests.Session")
     @patch("apontador_search.time.sleep")
@@ -191,11 +267,14 @@ class ApontadorSearchTests(unittest.TestCase):
             search_businesses("contabilidade", "Vila Velha", "ES")
 
     @patch("apontador_search.requests.Session")
-    def test_reports_http_failure(self, session_factory):
+    @patch("apontador_search.time.sleep")
+    def test_reports_http_failure_after_retries(self, sleep, session_factory):
         get = session_factory.return_value.get
         get.side_effect = requests.Timeout("timeout")
         with self.assertRaisesRegex(RuntimeError, "Não foi possível consultar"):
             search_businesses("contabilidade", "Vila Velha", "ES")
+        self.assertEqual(get.call_count, 4)
+        self.assertEqual(sleep.call_count, 3)
 
     @patch("apontador_search.requests.Session")
     def test_refuses_redirect(self, session_factory):
