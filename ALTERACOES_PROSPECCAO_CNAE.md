@@ -296,6 +296,11 @@ Um ícone de copiar aparece ao lado de cada telefone. Ao clicar nele, o número
 exibido é copiado para a área de transferência, pronto para colar em outro
 local. A pesquisa no campo da tabela e a ordenação por cabeçalho continuam
 disponíveis; os downloads CSV/Excel permanecem separados da tabela.
+Nas tabelas de **Buscar por Segmento / CNAE** e **Prospecção por Localidade**,
+o filtro **Somente com celular** mostra apenas linhas cujo número segue o
+padrão brasileiro de celular (DDD + nove dígitos, começando por 9). O filtro
+afeta a visualização da tabela; os arquivos baixados continuam com todos os
+resultados da busca.
 Na tabela de **Prospecção por Localidade**, a coluna **Ficha no diretório** fica
 oculta para simplificar a visualização; ela continua disponível nos arquivos
 CSV/Excel.

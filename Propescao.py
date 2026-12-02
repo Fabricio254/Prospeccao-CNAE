@@ -1034,6 +1034,7 @@ if aba == "🔍 Buscar por Segmento / CNAE" and btn_buscar:
             df_exibicao,
             "Número do telefone",
             {"Google Maps": "Abrir busca"},
+            show_mobile_filter=True,
         ),
         height=520,
         scrolling=True,
@@ -1384,6 +1385,7 @@ if aba == "📒 Prospecção por Localidade":
                 build_phone_copy_table_html(
                     apontador_display_frame,
                     "Telefone comercial",
+                    show_mobile_filter=True,
                 ),
                 height=520,
                 scrolling=True,

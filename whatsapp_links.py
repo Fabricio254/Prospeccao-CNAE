@@ -9,6 +9,23 @@ import pandas as pd
 _WHATSAPP_DISPLAY_TEXT = r"https://web\.whatsapp\.com/send\?phone=(\d+)"
 
 
+def is_brazilian_mobile(phone):
+    """Return whether a phone matches the Brazilian mobile-number pattern."""
+    if phone is None or pd.isna(phone):
+        return False
+    value = str(phone).strip()
+    digits = re.sub(r"\D", "", value)
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if value.startswith("+") and not digits.startswith("55"):
+        return False
+    if digits.startswith("55") and len(digits) in {12, 13}:
+        digits = digits[2:]
+    if len(digits) == 12 and digits.startswith("0"):
+        digits = digits[1:]
+    return len(digits) == 11 and digits[2] == "9"
+
+
 def whatsapp_web_url(phone):
     """Return a WhatsApp Web link for a valid-looking phone number."""
     value = str(phone or "").strip()
@@ -44,7 +61,9 @@ def linkify_phone_column(frame, column):
     return display_frame
 
 
-def build_phone_copy_table_html(frame, phone_column, link_columns=None):
+def build_phone_copy_table_html(
+    frame, phone_column, link_columns=None, show_mobile_filter=False
+):
     """Build a results table with WhatsApp links and per-phone copy buttons."""
     if phone_column not in frame.columns:
         raise KeyError(f"Coluna de telefone ausente: {phone_column}")
@@ -72,6 +91,7 @@ def build_phone_copy_table_html(frame, phone_column, link_columns=None):
             escaped_value = html.escape(value)
             if column == phone_column and value:
                 whatsapp_url = whatsapp_web_url(value)
+                is_mobile = str(is_brazilian_mobile(value)).lower()
                 phone_display = (
                     parse_qs(urlsplit(whatsapp_url).query).get("phone", [value])[0]
                     if whatsapp_url
@@ -93,7 +113,8 @@ def build_phone_copy_table_html(frame, phone_column, link_columns=None):
                     else escaped_value
                 )
                 cells.append(
-                    f'<td class="phone-cell">{copy_button}{phone_link}</td>'
+                    f'<td class="phone-cell" data-mobile="{is_mobile}">'
+                    f'{copy_button}{phone_link}</td>'
                 )
             elif column in link_columns and value:
                 parsed_url = urlsplit(value)
@@ -135,11 +156,20 @@ def build_phone_copy_table_html(frame, phone_column, link_columns=None):
       });
     });
     search.addEventListener("input", () => {
-      const query = search.value.trim().toLocaleLowerCase();
-      Array.from(table.tBodies[0].rows).forEach((row) => {
-        row.hidden = !row.innerText.toLocaleLowerCase().includes(query);
-      });
+      filterRows();
     });
+    const mobileFilter = document.querySelector(".mobile-filter");
+    if (mobileFilter) mobileFilter.addEventListener("change", filterRows);
+    function filterRows() {
+      const query = search.value.trim().toLocaleLowerCase();
+      const mobileOnly = mobileFilter && mobileFilter.checked;
+      Array.from(table.tBodies[0].rows).forEach((row) => {
+        const matchesSearch = row.innerText.toLocaleLowerCase().includes(query);
+        const phoneCell = row.querySelector(".phone-cell");
+        const matchesMobile = !mobileOnly || (phoneCell && phoneCell.dataset.mobile === "true");
+        row.hidden = !matchesSearch || !matchesMobile;
+      });
+    }
     document.addEventListener("click", async (event) => {
       const button = event.target.closest(".copy-button");
       if (!button) return;
@@ -174,6 +204,13 @@ def build_phone_copy_table_html(frame, phone_column, link_columns=None):
       }
     });
     """
+    mobile_filter_control = (
+        '<label class="mobile-filter-label">'
+        '<input class="mobile-filter" type="checkbox">'
+        '<span>Somente com celular</span></label>'
+        if show_mobile_filter
+        else ""
+    )
     return f"""<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -181,8 +218,12 @@ def build_phone_copy_table_html(frame, phone_column, link_columns=None):
 <style>
 body {{ margin: 0; color: #31333f; font: 13px Arial, sans-serif; }}
 .toolbar {{ padding: 4px 0 8px; }}
+.toolbar-content {{ display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }}
 .table-search {{ box-sizing: border-box; width: min(320px, 100%); padding: 7px 9px;
   border: 1px solid #d5d9e0; border-radius: 5px; font: inherit; }}
+.mobile-filter-label {{ display: inline-flex; align-items: center; gap: 6px;
+  cursor: pointer; color: #31333f; }}
+.mobile-filter {{ width: 16px; height: 16px; accent-color: #c83d50; cursor: pointer; }}
 .table-wrap {{ max-height: 470px; overflow: auto; border: 1px solid #e6eaf1;
   border-radius: 6px; }}
 table {{ border-collapse: collapse; width: 100%; }}
@@ -206,8 +247,9 @@ a:hover {{ text-decoration: underline; }}
 </style>
 </head>
 <body>
-<div class="toolbar"><input class="table-search" type="search" placeholder="Pesquisar resultados"
-  aria-label="Pesquisar resultados"></div>
+<div class="toolbar"><div class="toolbar-content">
+<input class="table-search" type="search" placeholder="Pesquisar resultados"
+  aria-label="Pesquisar resultados">{mobile_filter_control}</div></div>
 <div class="table-wrap"><table><thead><tr>{headers}</tr></thead>
 <tbody>{table_body}</tbody></table></div>
 <script>const COPY_ICON = {json.dumps(copy_icon)};{script}</script>

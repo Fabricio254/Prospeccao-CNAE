@@ -8,6 +8,8 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 import requests
 
+from whatsapp_links import is_brazilian_mobile
+
 
 _BASE_URL = "https://www.apontador.com.br"
 _ALLOWED_HOSTS = {"www.apontador.com.br"}
@@ -140,17 +142,6 @@ def _phone_digits(phone):
     return re.sub(r"\D", "", phone)
 
 
-def _is_brazilian_mobile(phone):
-    digits = _phone_digits(phone)
-    if digits.startswith("00"):
-        digits = digits[2:]
-    if digits.startswith("55") and len(digits) in {12, 13}:
-        digits = digits[2:]
-    if len(digits) == 12 and digits.startswith("0"):
-        digits = digits[1:]
-    return len(digits) == 11 and digits[2] == "9"
-
-
 def _preferred_phone(phones):
     unique_phones = []
     seen_digits = set()
@@ -161,7 +152,7 @@ def _preferred_phone(phones):
             seen_digits.add(digits)
 
     return next(
-        (phone for phone in unique_phones if _is_brazilian_mobile(phone)),
+        (phone for phone in unique_phones if is_brazilian_mobile(phone)),
         unique_phones[0] if unique_phones else "",
     )
 

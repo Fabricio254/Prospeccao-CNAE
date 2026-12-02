@@ -4,6 +4,7 @@ import pandas as pd
 
 from whatsapp_links import (
     build_phone_copy_table_html,
+    is_brazilian_mobile,
     linkify_phone_column,
     whatsapp_display_text,
     whatsapp_web_url,
@@ -33,6 +34,25 @@ class WhatsappLinksTests(unittest.TestCase):
         for value in ("", None, "sem telefone", "3333-4444"):
             with self.subTest(value=value):
                 self.assertEqual(whatsapp_web_url(value), "")
+
+    def test_identifies_brazilian_mobile_number_formats(self):
+        for value in (
+            "(27) 99999-1234",
+            "+55 27 99999-1234",
+            "0055 27 99999-1234",
+            "027 99999-1234",
+        ):
+            with self.subTest(value=value):
+                self.assertTrue(is_brazilian_mobile(value))
+
+        for value in (
+            "(27) 3333-4444",
+            "+1 212 555 0199",
+            "",
+            None,
+        ):
+            with self.subTest(value=value):
+                self.assertFalse(is_brazilian_mobile(value))
 
     def test_link_text_extracts_phone_number(self):
         self.assertIn(r"phone=(\d+)", whatsapp_display_text())
@@ -73,6 +93,27 @@ class WhatsappLinksTests(unittest.TestCase):
         self.assertIn("data-sort-index", table_html)
         self.assertIn("Abrir anúncio", table_html)
         self.assertEqual(source.iloc[0]["Telefone comercial"], "(27) 3333-4444")
+
+    def test_copy_table_mobile_filter_marks_mobile_and_landline_rows(self):
+        source = pd.DataFrame(
+            {
+                "Telefone comercial": [
+                    "(27) 99999-1234",
+                    "(27) 3333-4444",
+                    "",
+                ],
+                "Empresa": ["Móvel", "Fixo", "Sem telefone"],
+            }
+        )
+
+        table_html = build_phone_copy_table_html(
+            source, "Telefone comercial", show_mobile_filter=True
+        )
+
+        self.assertIn('class="mobile-filter" type="checkbox"', table_html)
+        self.assertIn("Somente com celular", table_html)
+        self.assertEqual(table_html.count('data-mobile="true"'), 1)
+        self.assertEqual(table_html.count('data-mobile="false"'), 1)
 
     def test_copy_table_escapes_cells_and_rejects_non_http_links(self):
         source = pd.DataFrame(
