@@ -915,7 +915,7 @@ with st.sidebar:
             format_func=lambda uf: uf or "Selecione",
         )
         st.caption(
-            "A busca consulta apenas a primeira página de resultados. "
+            "A busca percorre todas as páginas disponíveis. "
             "O telefone não é verificado como WhatsApp."
         )
         btn_apontador = st.button(
@@ -1354,7 +1354,7 @@ if aba == "📒 Buscar no Apontador":
         else:
             try:
                 with st.spinner(
-                    f"Consultando anúncios de {apontador_term} em "
+                    f"Consultando todas as páginas de {apontador_term} em "
                     f"{apontador_city} / {apontador_state}..."
                 ):
                     apontador_results = search_businesses(
@@ -1375,7 +1375,7 @@ if aba == "📒 Buscar no Apontador":
     if apontador_results is not None:
         if not apontador_results:
             st.info(
-                "A busca não encontrou anúncios com telefone na primeira página. "
+                "A busca não encontrou anúncios com telefone. "
                 "Experimente outro termo ou confira a grafia da localidade."
             )
         else:
@@ -1383,7 +1383,7 @@ if aba == "📒 Buscar no Apontador":
             substantivo = "empresa encontrada" if quantidade == 1 else "empresas encontradas"
             st.subheader(f"📒 {quantidade} {substantivo}")
             st.caption(
-                "Fonte: Apontador. Resultados da primeira página; o telefone publicado "
+                "Fonte: Apontador. Todas as páginas disponíveis; o telefone publicado "
                 "não é verificado como WhatsApp."
             )
             apontador_frame = pd.DataFrame(apontador_results)

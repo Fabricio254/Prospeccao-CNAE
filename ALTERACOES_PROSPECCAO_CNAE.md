@@ -249,18 +249,24 @@ Para fazer uma consulta:
 4. Revise empresa, telefone comercial, endereço e link para o anúncio.
 5. Se desejar, baixe os resultados em CSV ou Excel.
 
-A integração faz uma consulta pública por solicitação e lê somente a primeira
-página de resultados. Anúncios sem telefone são omitidos e duplicatas de
-empresa/telefone são eliminadas. O telefone publicado não é verificado como
-WhatsApp. Nenhum lead é gravado permanentemente nem enviado a terceiros pelo app.
+A integração faz uma consulta pública por solicitação e percorre as páginas
+indicadas pelo link **Próximo** do diretório, reunindo os anúncios encontrados.
+Páginas repetidas encerram a navegação para evitar ciclos; há um limite de
+segurança de 100 páginas por busca, com erro explícito se o diretório continuar
+paginação além desse limite. Uma pausa breve entre requisições reduz a carga no
+serviço. Anúncios sem telefone são omitidos e duplicatas de empresa/telefone são
+eliminadas. O telefone publicado não é verificado como WhatsApp. Nenhum lead é
+gravado permanentemente nem enviado a terceiros pelo app.
 
 O helper `apontador_search.py` valida categoria, cidade e UF, consulta a rota
-pública de busca, extrai os cartões de resultado e impede redirecionamento para
-domínios inesperados. Os testes em `test_apontador_search.py` cobrem construção
-da consulta, entradas inválidas, extração e deduplicação, falha HTTP,
-redirecionamento e mudanças inesperadas de layout.
+pública de busca, extrai os cartões de resultado, segue a paginação do próprio
+site e impede redirecionamentos ou links de paginação para domínios inesperados.
+Os testes em `test_apontador_search.py` cobrem construção da consulta, entradas
+inválidas, extração e deduplicação entre páginas, repetição de páginas, falha
+HTTP, redirecionamentos e mudanças inesperadas de layout.
 
-Validação manual realizada: a busca pública de **escritórios de contabilidade em
-Vila Velha/ES** retornou anúncios com telefone e endereço. O GuiaMais também foi
+Validação manual realizada: a busca pública de **administradoras de condomínios
+em Vila Velha/ES** percorreu a paginação do diretório e retornou 203 anúncios
+com telefone (anúncios sem telefone foram omitidos). O GuiaMais também foi
 avaliado, mas sua rota de busca redireciona para `/encontre`, caminho proibido
 para robôs no `robots.txt`; por isso não foi integrado automaticamente.

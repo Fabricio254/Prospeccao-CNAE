@@ -1,6 +1,8 @@
 import re
+import time
+import unicodedata
 from html.parser import HTMLParser
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 import requests
 
@@ -12,6 +14,8 @@ _STATE_CODES = {
     "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO",
     "RR", "SC", "SP", "SE", "TO",
 }
+_PAGE_DELAY_SECONDS = 0.25
+_MAX_PAGES = 100
 
 
 def search_url(category, city, state):
@@ -38,10 +42,18 @@ class _SearchResultsParser(HTMLParser):
         self._active_result = None
         self._stack = []
         self._capture = None
+        self._in_pagination = False
+        self._pagination_link = None
+        self.next_page_url = ""
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         classes = set((attrs.get("class") or "").split())
+
+        if tag == "ul" and "pagination-list" in classes:
+            self._in_pagination = True
+        elif self._in_pagination and tag == "a":
+            self._pagination_link = {"href": attrs.get("href", ""), "parts": []}
 
         if tag == "div" and {"poi", "search-result"}.issubset(classes):
             self._active_result = {
@@ -64,6 +76,17 @@ class _SearchResultsParser(HTMLParser):
         self._stack.append(tag)
 
     def handle_endtag(self, tag):
+        if tag == "a" and self._in_pagination and self._pagination_link:
+            label = "".join(self._pagination_link["parts"])
+            normalized_label = unicodedata.normalize("NFKD", label)
+            normalized_label = "".join(
+                char for char in normalized_label
+                if not unicodedata.combining(char)
+            ).strip().casefold()
+            if normalized_label == "proximo":
+                self.next_page_url = self._pagination_link["href"]
+            self._pagination_link = None
+
         if self._capture and self._capture["tag"] == tag:
             value = re.sub(r"\s+", " ", "".join(self._capture["parts"])).strip()
             if self._active_result:
@@ -76,70 +99,140 @@ class _SearchResultsParser(HTMLParser):
             if tag == "div" and self._active_result:
                 if self._active_result["depth"] == len(self._stack):
                     self._active_result = None
+        if tag == "ul" and self._in_pagination:
+            self._in_pagination = False
 
     def handle_data(self, data):
-        if self._capture:
+        if self._in_pagination and self._pagination_link:
+            self._pagination_link["parts"].append(data)
+        elif self._capture:
             self._capture["parts"].append(data)
 
 
-def search_businesses(category, city, state):
-    """Fetch one public Apontador search page requested by the user."""
-    url = search_url(category, city, state)
-    try:
-        response = requests.get(
-            url,
-            headers={
-                "User-Agent": "ZampaSysLeadSearch/1.0",
-                "Accept": "text/html",
-            },
-            timeout=20,
-            allow_redirects=False,
-        )
-        response.raise_for_status()
-    except requests.RequestException as exc:
-        raise RuntimeError(f"Não foi possível consultar o Apontador: {exc}") from exc
-
-    if 300 <= response.status_code < 400:
-        raise RuntimeError("O Apontador redirecionou a busca; tente novamente mais tarde.")
-
-    final_url = urlsplit(response.url)
-    if final_url.hostname not in _ALLOWED_HOSTS:
-        raise RuntimeError("O endereço do Apontador mudou; a busca foi interrompida.")
-
-    parser = _SearchResultsParser()
-    parser.feed(response.text)
-    if not parser.results:
+def _validate_next_page_url(current_url, next_page_url):
+    candidate = urljoin(current_url, next_page_url)
+    parts = urlsplit(candidate)
+    current_query = parse_qs(urlsplit(current_url).query)
+    next_query = parse_qs(parts.query)
+    if (
+        parts.scheme != "https"
+        or parts.hostname not in _ALLOWED_HOSTS
+        or parts.path != "/local/search.html"
+        or next_query.get("q") != current_query.get("q")
+        or next_query.get("loc") != current_query.get("loc")
+    ):
         raise RuntimeError(
-            "A página do Apontador não apresentou resultados reconhecíveis. "
-            "O diretório pode ter alterado o layout."
+            "O Apontador retornou um link de paginação inválido; a busca foi interrompida."
         )
+    return candidate
 
+
+def search_businesses(category, city, state):
+    """Fetch every unique public Apontador result page for the requested search."""
+    page_url = search_url(category, city, state)
     results = []
-    seen = set()
-    for listing in parser.results:
-        name = listing["name"].strip()
-        phone = listing["phone"].strip()
-        if not name or not phone:
-            continue
+    seen_listings = set()
+    seen_pages = set()
+    visited_urls = set()
+    page_number = 0
+    session = requests.Session()
 
-        phone_digits = re.sub(r"\D", "", phone)
-        key = (name.casefold(), phone_digits)
-        if key in seen:
-            continue
-        seen.add(key)
+    try:
+        while page_url:
+            if page_url in visited_urls:
+                break
+            visited_urls.add(page_url)
+            if page_number:
+                time.sleep(_PAGE_DELAY_SECONDS)
+            page_number += 1
 
-        detail_url = urljoin(_BASE_URL, listing["url"]) if listing["url"] else url
-        if urlsplit(detail_url).hostname not in _ALLOWED_HOSTS:
-            detail_url = url
-        results.append(
-            {
-                "Empresa": name,
-                "Telefone comercial": phone,
-                "Endereço": listing["address"],
-                "Cidade": city.strip(),
-                "UF": str(state).strip().upper(),
-                "Ficha no diretório": detail_url,
-            }
-        )
+            try:
+                response = session.get(
+                    page_url,
+                    headers={
+                        "User-Agent": "ZampaSysLeadSearch/1.0",
+                        "Accept": "text/html",
+                    },
+                    timeout=20,
+                    allow_redirects=False,
+                )
+                response.raise_for_status()
+            except requests.RequestException as exc:
+                raise RuntimeError(
+                    f"Não foi possível consultar a página {page_number} do Apontador: {exc}"
+                ) from exc
+
+            if 300 <= response.status_code < 400:
+                raise RuntimeError(
+                    f"O Apontador redirecionou a página {page_number}; "
+                    "tente novamente mais tarde."
+                )
+
+            final_url = urlsplit(response.url)
+            if final_url.hostname not in _ALLOWED_HOSTS:
+                raise RuntimeError(
+                    "O endereço do Apontador mudou; a busca foi interrompida."
+                )
+
+            parser = _SearchResultsParser()
+            parser.feed(response.text)
+            if not parser.results:
+                if page_number == 1:
+                    raise RuntimeError(
+                        "A página do Apontador não apresentou resultados reconhecíveis. "
+                        "O diretório pode ter alterado o layout."
+                    )
+                break
+
+            page_signature = tuple(
+                (
+                    listing["url"].strip(),
+                    listing["name"].strip().casefold(),
+                    re.sub(r"\D", "", listing["phone"]),
+                    listing["address"].strip().casefold(),
+                )
+                for listing in parser.results
+            )
+            if page_signature in seen_pages:
+                break
+            seen_pages.add(page_signature)
+
+            for listing in parser.results:
+                name = listing["name"].strip()
+                phone = listing["phone"].strip()
+                if not name or not phone:
+                    continue
+
+                phone_digits = re.sub(r"\D", "", phone)
+                key = (name.casefold(), phone_digits)
+                if key in seen_listings:
+                    continue
+                seen_listings.add(key)
+
+                detail_url = (
+                    urljoin(_BASE_URL, listing["url"]) if listing["url"] else page_url
+                )
+                if urlsplit(detail_url).hostname not in _ALLOWED_HOSTS:
+                    detail_url = page_url
+                results.append(
+                    {
+                        "Empresa": name,
+                        "Telefone comercial": phone,
+                        "Endereço": listing["address"],
+                        "Cidade": city.strip(),
+                        "UF": str(state).strip().upper(),
+                        "Ficha no diretório": detail_url,
+                    }
+                )
+
+            if not parser.next_page_url:
+                break
+            if page_number >= _MAX_PAGES:
+                raise RuntimeError(
+                    f"A busca ultrapassou o limite de segurança de {_MAX_PAGES} páginas."
+                )
+            page_url = _validate_next_page_url(page_url, parser.next_page_url)
+    finally:
+        session.close()
 
     return results
