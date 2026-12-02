@@ -3,6 +3,7 @@ import unittest
 import pandas as pd
 
 from whatsapp_links import (
+    build_phone_copy_table_html,
     linkify_phone_column,
     whatsapp_display_text,
     whatsapp_web_url,
@@ -49,6 +50,46 @@ class WhatsappLinksTests(unittest.TestCase):
         )
         self.assertEqual(source.iloc[0]["Telefone comercial"], "(27) 3333-4444")
         self.assertIsNot(display, source)
+
+    def test_copy_table_has_copy_button_and_whatsapp_link(self):
+        source = pd.DataFrame(
+            {
+                "Telefone comercial": ["(27) 3333-4444"],
+                "Empresa": ["Oficina A"],
+                "Ficha": ["https://example.com/empresa"],
+            }
+        )
+
+        table_html = build_phone_copy_table_html(
+            source, "Telefone comercial", {"Ficha": "Abrir anúncio"}
+        )
+
+        self.assertIn('data-phone="552733334444"', table_html)
+        self.assertIn(
+            'href="https://web.whatsapp.com/send?phone=552733334444"', table_html
+        )
+        self.assertIn('title="Copiar número"', table_html)
+        self.assertIn('placeholder="Pesquisar resultados"', table_html)
+        self.assertIn("data-sort-index", table_html)
+        self.assertIn("Abrir anúncio", table_html)
+        self.assertEqual(source.iloc[0]["Telefone comercial"], "(27) 3333-4444")
+
+    def test_copy_table_escapes_cells_and_rejects_non_http_links(self):
+        source = pd.DataFrame(
+            {
+                "Telefone comercial": ["(27) 3333-4444"],
+                "Empresa": ['<img src=x onerror="alert(1)">'],
+                "Ficha": ["javascript:alert(1)"],
+            }
+        )
+
+        table_html = build_phone_copy_table_html(
+            source, "Telefone comercial", {"Ficha": "Abrir anúncio"}
+        )
+
+        self.assertIn("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;", table_html)
+        self.assertNotIn('href="javascript:alert(1)"', table_html)
+        self.assertIn("javascript:alert(1)", table_html)
 
 
 if __name__ == "__main__":

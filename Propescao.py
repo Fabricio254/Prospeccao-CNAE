@@ -12,7 +12,7 @@ from urllib.parse import quote_plus
 
 from apontador_search import search_businesses
 from maps_csv import guess_column, normalize_maps_leads, read_maps_csv, safe_export_frame
-from whatsapp_links import linkify_phone_column, whatsapp_display_text
+from whatsapp_links import build_phone_copy_table_html
 
 arquivo_csv_maps = None
 
@@ -1025,32 +1025,18 @@ if aba == "🔍 Buscar por Segmento / CNAE" and btn_buscar:
         "Descrição CNAE": df_vis["Descrição CNAE"],
         "Google Maps": df_vis["Google Maps"],
     }, index=df_vis.index)
-    df_exibicao = linkify_phone_column(df_exibicao, "Número do telefone")
 
     st.markdown(f"**{len(df_vis)} empresas exibidas**")
 
     # ── Tabela ────────────────────────────────────────────────────────────────
-    st.dataframe(
-        df_exibicao,
-        use_container_width=True,
+    components.html(
+        build_phone_copy_table_html(
+            df_exibicao,
+            "Número do telefone",
+            {"Google Maps": "Abrir busca"},
+        ),
         height=520,
-        hide_index=True,
-        column_config={
-            "Número do telefone": st.column_config.LinkColumn(
-                "Número do telefone",
-                help="Clique para abrir o WhatsApp Web e conferir este número.",
-                display_text=whatsapp_display_text(),
-                width="medium",
-            ),
-            "Nome do cliente":    st.column_config.TextColumn("Nome do cliente",    width="large"),
-            "Cidade":             st.column_config.TextColumn("Cidade",             width="medium"),
-            "Descrição CNAE":     st.column_config.TextColumn("Descrição CNAE",     width="large"),
-            "Google Maps":   st.column_config.LinkColumn(
-                "Google Maps",
-                display_text="Abrir busca",
-                width="small",
-            ),
-        }
+        scrolling=True,
     )
 
     # ── Detalhe individual ────────────────────────────────────────────────────
@@ -1316,26 +1302,14 @@ if arquivo_csv_maps is not None:
                     f"{len(imported_leads)} leads importados · "
                     f"{missing_phones} sem telefone informado · WhatsApp não verificado"
                 )
-                maps_display_leads = linkify_phone_column(
-                    imported_leads, "Telefone comercial listado"
-                )
-                st.dataframe(
-                    maps_display_leads,
-                    use_container_width=True,
-                    hide_index=True,
-                    column_config={
-                        "Telefone comercial listado": st.column_config.LinkColumn(
-                            "Telefone comercial listado",
-                            help="Clique para abrir o WhatsApp Web e conferir este número.",
-                            display_text=whatsapp_display_text(),
-                            width="medium",
-                        ),
-                        "Link da ficha/fonte": st.column_config.LinkColumn(
-                            "Link da ficha/fonte",
-                            display_text="Abrir perfil/busca",
-                            width="medium",
-                        )
-                    },
+                components.html(
+                    build_phone_copy_table_html(
+                        imported_leads,
+                        "Telefone comercial listado",
+                        {"Link da ficha/fonte": "Abrir perfil/busca"},
+                    ),
+                    height=520,
+                    scrolling=True,
                 )
 
                 export_leads = safe_export_frame(imported_leads)
@@ -1403,27 +1377,17 @@ if aba == "📒 Buscar no Apontador":
                 "não é verificado como WhatsApp."
             )
             apontador_frame = pd.DataFrame(apontador_results)
-            apontador_display_frame = linkify_phone_column(
-                apontador_frame, "Telefone comercial"
-            )
-            st.dataframe(
-                apontador_display_frame,
-                use_container_width=True,
-                hide_index=True,
-                column_config={
-                    "Telefone comercial": st.column_config.LinkColumn(
-                        "Telefone comercial",
-                        help="Clique para abrir o WhatsApp Web e conferir este número.",
-                        display_text=whatsapp_display_text(),
-                        width="medium",
-                    ),
-                    "Site": st.column_config.LinkColumn(
-                        "Site da empresa", display_text="Abrir site", width="small"
-                    ),
-                    "Ficha no diretório": st.column_config.LinkColumn(
-                        "Fonte", display_text="Abrir anúncio", width="small"
-                    ),
-                },
+            components.html(
+                build_phone_copy_table_html(
+                    apontador_frame,
+                    "Telefone comercial",
+                    {
+                        "Site": "Abrir site",
+                        "Ficha no diretório": "Abrir anúncio",
+                    },
+                ),
+                height=520,
+                scrolling=True,
             )
 
             safe_apontador_frame = safe_export_frame(apontador_frame)

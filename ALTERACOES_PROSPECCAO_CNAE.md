@@ -282,6 +282,11 @@ Nas tabelas de resultados de **Buscar por Segmento / CNAE**, importação CSV do
 para `https://web.whatsapp.com/send?phone=...`. Ao clicar, o usuário abre o
 WhatsApp Web para conferir manualmente se o número está registrado.
 
+Um ícone de copiar aparece ao lado de cada telefone. Ao clicar nele, o número
+exibido é copiado para a área de transferência, pronto para colar em outro
+local. A pesquisa no campo da tabela e a ordenação por cabeçalho continuam
+disponíveis; os downloads CSV/Excel permanecem separados da tabela.
+
 Esse link não verifica a conta automaticamente, não confirma que o número é
 WhatsApp e não envia mensagem. A interface continua identificando o telefone
 como não verificado. Os números originais são preservados nos arquivos CSV/Excel
