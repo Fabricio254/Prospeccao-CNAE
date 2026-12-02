@@ -233,31 +233,34 @@ Materiais de referência enviados pelo usuário:
 
 Não descrever a coleta automática como existente: a implementação atual apenas importa um arquivo obtido manualmente na ferramenta externa.
 
-## Busca direta no TeleListas / BuscJá
+## Busca de empresas no Apontador
 
-O modo **Buscar no TeleListas** foi adicionado ao app. O domínio `telelistas.net`
-redireciona para `buscja.com`; a busca direciona uma única consulta pública por
-categoria, cidade e UF, usando o formato de URL oferecido pelo próprio diretório.
+O modo de busca antes chamado **Buscar no TeleListas** foi substituído por
+**Buscar no Apontador**. O TeleListas passou a responder com HTTP 410 e o
+BuscJá, para onde o domínio redirecionava, entrou em um ciclo de redirecionamento
+301. Por isso, a integração não tenta mais consultar esses serviços e não faz
+fallback automático para eles: o Apontador é a fonte consultada diretamente.
 
 Para fazer uma consulta:
 
-1. Selecione **Buscar no TeleListas** no campo **Modo**.
+1. Selecione **Buscar no Apontador** no campo **Modo**.
 2. Escolha uma categoria ou informe uma atividade personalizada.
 3. Informe cidade e UF e clique em **Buscar empresas**.
-4. Revise nome, telefone comercial listado, endereço, site (quando publicado) e
-   link para o anúncio de origem.
+4. Revise empresa, telefone comercial, endereço e link para o anúncio.
 5. Se desejar, baixe os resultados em CSV ou Excel.
 
-A integração faz apenas a consulta solicitada pelo usuário, sem percorrer
-categorias ou cidades em massa. Mostra apenas anúncios que publicam telefone e
-elimina repetições, preservando a primeira ocorrência. A origem fica indicada
-como BuscJá/TeleListas; o telefone não é confirmado como WhatsApp. O diretório
-consultado não fornece classificação/quantidade de avaliações nesta página,
-portanto esses campos não são exibidos. Nenhum lead é gravado permanentemente
-nem enviado a terceiros pelo app.
+A integração faz uma consulta pública por solicitação e lê somente a primeira
+página de resultados. Anúncios sem telefone são omitidos e duplicatas de
+empresa/telefone são eliminadas. O telefone publicado não é verificado como
+WhatsApp. Nenhum lead é gravado permanentemente nem enviado a terceiros pelo app.
 
-Validação realizada: consulta pontual de **escritórios de contabilidade em
-Vitória/ES** retornou listagens públicas com telefones; os links de anúncio
-foram preservados. Os testes cobrem construção da rota, UF inválida, extração
-dos campos, exclusão de anúncios sem telefone, deduplicação, falhas HTTP e
-proteção contra redirecionamento para outro domínio.
+O helper `apontador_search.py` valida categoria, cidade e UF, consulta a rota
+pública de busca, extrai os cartões de resultado e impede redirecionamento para
+domínios inesperados. Os testes em `test_apontador_search.py` cobrem construção
+da consulta, entradas inválidas, extração e deduplicação, falha HTTP,
+redirecionamento e mudanças inesperadas de layout.
+
+Validação manual realizada: a busca pública de **escritórios de contabilidade em
+Vila Velha/ES** retornou anúncios com telefone e endereço. O GuiaMais também foi
+avaliado, mas sua rota de busca redireciona para `/encontre`, caminho proibido
+para robôs no `robots.txt`; por isso não foi integrado automaticamente.

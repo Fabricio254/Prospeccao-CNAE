@@ -10,7 +10,7 @@ import hashlib
 from pathlib import Path
 from urllib.parse import quote_plus
 
-from buscja_search import search_businesses
+from apontador_search import search_businesses
 from maps_csv import guess_column, normalize_maps_leads, read_maps_csv, safe_export_frame
 
 arquivo_csv_maps = None
@@ -776,7 +776,7 @@ with st.sidebar:
             "🔍 Buscar por Segmento / CNAE",
             "🏢 Consultar CNPJ",
             "🗺️ Google Maps",
-            "📒 Buscar no TeleListas",
+            "📒 Buscar no Apontador",
         ],
     )
 
@@ -873,13 +873,12 @@ with st.sidebar:
         st.divider()
         btn_maps = st.button("🗺️ Abrir busca no Google Maps", type="primary", use_container_width=True)
 
-    else:  # TeleListas / BuscJá
-        st.markdown("**📒 Busca no TeleListas / BuscJá**")
+    else:  # Apontador
+        st.markdown("**📒 Busca no Apontador**")
         st.caption(
-            "O endereço TeleListas.net redireciona para o BuscJá. "
-            "A busca consulta uma página pública para a categoria e cidade escolhidas."
+            "A busca consulta uma página pública do Apontador para a categoria e cidade escolhidas."
         )
-        telelistas_categories = {
+        apontador_categories = {
             "Personalizada": None,
             "Escritórios de contabilidade": "escritórios de contabilidade",
             "Hotéis": "hotéis",
@@ -894,36 +893,36 @@ with st.sidebar:
             "Indústria": "indústrias",
             "Serviços profissionais": "serviços profissionais",
         }
-        telelistas_category = st.selectbox(
-            "Categoria:", list(telelistas_categories), key="telelistas_category"
+        apontador_category = st.selectbox(
+            "Categoria:", list(apontador_categories), key="apontador_category"
         )
-        if telelistas_categories[telelistas_category] is None:
-            telelistas_term = st.text_input(
+        if apontador_categories[apontador_category] is None:
+            apontador_term = st.text_input(
                 "Atividade ou categoria:",
                 placeholder="Ex.: clínicas odontológicas, oficinas mecânicas",
-                key="telelistas_custom_term",
+                key="apontador_custom_term",
             ).strip()
         else:
-            telelistas_term = telelistas_categories[telelistas_category]
-            st.caption(f"🔎 Buscando: *{telelistas_term}*")
-        telelistas_city = st.text_input(
-            "Cidade:", placeholder="Ex.: Vitória", key="telelistas_city"
+            apontador_term = apontador_categories[apontador_category]
+            st.caption(f"🔎 Buscando: *{apontador_term}*")
+        apontador_city = st.text_input(
+            "Cidade:", placeholder="Ex.: Vitória", key="apontador_city"
         ).strip()
-        telelistas_state = st.selectbox(
+        apontador_state = st.selectbox(
             "Estado:",
             ESTADOS[1:],
-            key="telelistas_state",
+            key="apontador_state",
             format_func=lambda uf: uf or "Selecione",
         )
         st.caption(
-            "Serão mostrados anúncios com telefone publicado. "
-            "O número não é verificado como WhatsApp."
+            "A busca consulta apenas a primeira página de resultados. "
+            "O telefone não é verificado como WhatsApp."
         )
-        btn_telelistas = st.button(
+        btn_apontador = st.button(
             "🔎 Buscar empresas",
             type="primary",
             use_container_width=True,
-            key="search_telelistas",
+            key="search_apontador",
         )
 
 
@@ -1344,52 +1343,52 @@ if arquivo_csv_maps is not None:
                 )
 
 
-if aba == "📒 Buscar no TeleListas":
-    if btn_telelistas:
-        if not telelistas_term:
+if aba == "📒 Buscar no Apontador":
+    if btn_apontador:
+        if not apontador_term:
             st.error("Informe uma atividade ou selecione uma categoria.")
-            st.session_state.pop("telelistas_results", None)
-        elif not telelistas_city or not telelistas_state:
+            st.session_state.pop("apontador_results", None)
+        elif not apontador_city or not apontador_state:
             st.error("Informe a cidade e o estado para pesquisar.")
-            st.session_state.pop("telelistas_results", None)
+            st.session_state.pop("apontador_results", None)
         else:
             try:
                 with st.spinner(
-                    f"Consultando anúncios de {telelistas_term} em "
-                    f"{telelistas_city} / {telelistas_state}..."
+                    f"Consultando anúncios de {apontador_term} em "
+                    f"{apontador_city} / {apontador_state}..."
                 ):
-                    telelistas_results = search_businesses(
-                        telelistas_term, telelistas_city, telelistas_state
+                    apontador_results = search_businesses(
+                        apontador_term, apontador_city, apontador_state
                     )
             except (RuntimeError, ValueError) as exc:
-                st.session_state.pop("telelistas_results", None)
+                st.session_state.pop("apontador_results", None)
                 st.error(str(exc))
             else:
-                st.session_state["telelistas_results"] = telelistas_results
-                st.session_state["telelistas_search_summary"] = (
-                    telelistas_term,
-                    telelistas_city,
-                    telelistas_state,
+                st.session_state["apontador_results"] = apontador_results
+                st.session_state["apontador_search_summary"] = (
+                    apontador_term,
+                    apontador_city,
+                    apontador_state,
                 )
 
-    telelistas_results = st.session_state.get("telelistas_results")
-    if telelistas_results is not None:
-        if not telelistas_results:
+    apontador_results = st.session_state.get("apontador_results")
+    if apontador_results is not None:
+        if not apontador_results:
             st.info(
-                "A busca não encontrou anúncios com telefone nessa categoria e cidade. "
+                "A busca não encontrou anúncios com telefone na primeira página. "
                 "Experimente outro termo ou confira a grafia da localidade."
             )
         else:
-            quantidade = len(telelistas_results)
+            quantidade = len(apontador_results)
             substantivo = "empresa encontrada" if quantidade == 1 else "empresas encontradas"
             st.subheader(f"📒 {quantidade} {substantivo}")
             st.caption(
-                "Fonte: BuscJá (TeleListas.net redireciona para este site). "
-                "A busca mostra o telefone publicado no anúncio; WhatsApp não verificado."
+                "Fonte: Apontador. Resultados da primeira página; o telefone publicado "
+                "não é verificado como WhatsApp."
             )
-            telelistas_frame = pd.DataFrame(telelistas_results)
+            apontador_frame = pd.DataFrame(apontador_results)
             st.dataframe(
-                telelistas_frame,
+                apontador_frame,
                 use_container_width=True,
                 hide_index=True,
                 column_config={
@@ -1402,24 +1401,24 @@ if aba == "📒 Buscar no TeleListas":
                 },
             )
 
-            safe_telelistas_frame = safe_export_frame(telelistas_frame)
-            telelistas_csv = safe_telelistas_frame.to_csv(index=False).encode("utf-8-sig")
-            telelistas_excel = io.BytesIO()
-            safe_telelistas_frame.to_excel(
-                telelistas_excel, index=False, sheet_name="Empresas"
+            safe_apontador_frame = safe_export_frame(apontador_frame)
+            apontador_csv = safe_apontador_frame.to_csv(index=False).encode("utf-8-sig")
+            apontador_excel = io.BytesIO()
+            safe_apontador_frame.to_excel(
+                apontador_excel, index=False, sheet_name="Empresas"
             )
             dl_csv, dl_excel = st.columns(2)
             dl_csv.download_button(
                 "⬇️ Baixar CSV",
-                telelistas_csv,
-                "empresas_telelistas.csv",
+                apontador_csv,
+                "empresas_apontador.csv",
                 "text/csv",
                 use_container_width=True,
             )
             dl_excel.download_button(
                 "⬇️ Baixar Excel",
-                telelistas_excel.getvalue(),
-                "empresas_telelistas.xlsx",
+                apontador_excel.getvalue(),
+                "empresas_apontador.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 use_container_width=True,
             )
